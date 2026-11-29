@@ -1,11 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/layouts';
 import { ProtectedRoute } from '@/components';
-import { LandingPage, LoginPage, RegisterPage, DashboardPage, LeaguesPage, CreateLeaguePage, LeagueDetailPage, TeamDetailPage, ProfilePage, UserProfilePage, AwardsPage, SchedulePage, ScheduleEditorPage, GroupStagePage } from '@/pages';
+import { LandingPage, LoginPage, RegisterPage, DashboardPage, LeaguesPage, CreateLeaguePage, LeagueDetailPage, TeamDetailPage, ProfilePage, UserProfilePage, AwardsPage, SchedulePage, ScheduleEditorPage, GroupStagePage, PublicLeaguesPage, PublicLeaguePage } from '@/pages';
 
 export default function App() {
   return <BrowserRouter><Routes>
-    <Route path="/" element={<LandingPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/register" element={<RegisterPage />} />
+    <Route path="/" element={<LandingPage />} /><Route path="/explore" element={<PublicLeaguesPage />} /><Route path="/explore/:leagueId" element={<PublicLeaguePage />} /><Route path="/login" element={<LoginPage />} /><Route path="/register" element={<RegisterPage />} />
     <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout><DashboardPage /></DashboardLayout></ProtectedRoute>} />
     <Route path="/dashboard/leagues/create" element={<ProtectedRoute><DashboardLayout><CreateLeaguePage /></DashboardLayout></ProtectedRoute>} />
     <Route path="/dashboard/leagues" element={<ProtectedRoute><DashboardLayout><LeaguesPage /></DashboardLayout></ProtectedRoute>} />
