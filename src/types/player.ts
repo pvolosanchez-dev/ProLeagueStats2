@@ -9,6 +9,9 @@ export interface PlayerStats {
   goals: number;
   assists: number;
   mvpAwards: number;
+  yellowCards: number;
+  redCards: number;
+  minutesPlayed: number;
 }
 
 export interface Player {
