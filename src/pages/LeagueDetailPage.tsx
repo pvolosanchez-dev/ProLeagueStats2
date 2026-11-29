@@ -762,105 +762,46 @@ export function LeagueDetailPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="card overflow-hidden">
-        <div
-          className="h-3"
-          style={{
-            backgroundColor:
-              league.color,
-          }}
-        />
-
-        <div className="flex items-start gap-4 p-6">
-          <div
-            className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl"
-            style={{
-              backgroundColor:
-                league.color,
-            }}
-          >
-            {league.logoUrl ? (
-              <img
-                src={league.logoUrl}
-                alt={league.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <Trophy
-                size={30}
-                className="text-white"
-              />
-            )}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-neutral-900">
-                  {league.name}
-                </h1>
-
-                <p className="text-sm text-neutral-500">
-                  {league.sport}
-                </p>
-
-                <p className="mt-2 text-sm text-neutral-600">
-                  {league.description}
-                </p>
+      {/* Competition hero */}
+      <section className="relative isolate overflow-hidden rounded-[26px] border border-blue-400/20 bg-[#111b28] shadow-[0_24px_65px_rgba(0,0,0,.28)]">
+        <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(112deg, ${league.color || '#174a88'}55 0%, #111b28 48%, #0b111a 100%)` }} />
+        <div className="pls-grid absolute inset-0 -z-10 opacity-40" />
+        <div className="absolute -right-16 -top-36 -z-10 h-[430px] w-[430px] rounded-full border-[48px] border-white/[.025]" />
+        <div className="absolute -right-8 bottom-[-150px] -z-10 h-[330px] w-[330px] rounded-full bg-blue-500/15 blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: league.color || '#2675e8' }} />
+        <div className="relative flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-8">
+          <div className="flex min-w-0 items-center gap-5">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[22px] border border-white/20 bg-[#0b121c]/80 p-2 shadow-[0_18px_35px_rgba(0,0,0,.4)] sm:h-28 sm:w-28">
+              {league.logoUrl ? <img src={league.logoUrl} alt={league.name} className="h-full w-full object-contain" /> : <Trophy size={48} className="text-blue-300" />}
+            </div>
+            <div className="min-w-0">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-blue-300/20 bg-blue-400/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[.2em] text-blue-200">{league.sport}</span>
+                <span className={`rounded-full border px-3 py-1 text-[9px] font-bold uppercase tracking-[.16em] ${league.status === 'paused' ? 'border-amber-300/20 bg-amber-400/10 text-amber-200' : 'border-emerald-300/20 bg-emerald-400/10 text-emerald-200'}`}>{league.status === 'paused' ? 'Suspendida' : 'Competición activa'}</span>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-               {!membership &&
-  user &&
-  league.status !== 'paused' &&
-  (myPendingLeagueRequest ? (
-    <button
-      type="button"
-      disabled
-      className="btn-secondary cursor-not-allowed opacity-70"
-    >
-      Solicitud pendiente
-    </button>
-  ) : (
-    <button
-      type="button"
-      onClick={handleJoinLeague}
-      className="btn-primary"
-    >
-      Unirse a la liga
-    </button>
-  ))}
-
-                {currentRole && (
-                  <div
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${
-                      isOwner
-                        ? 'border-amber-200 bg-amber-50 text-amber-700'
-                        : isAdmin
-                          ? 'border-blue-200 bg-blue-50 text-blue-700'
-                          : 'border-neutral-200 bg-neutral-50 text-neutral-600'
-                    }`}
-                  >
-                    {isOwner ? (
-                      <ShieldCheck
-                        size={16}
-                      />
-                    ) : (
-                      <User size={16} />
-                    )}
-
-                    {
-                      ROLE_LABELS[
-                        currentRole
-                      ]
-                    }
-                  </div>
-                )}
+              <h1 className="break-words font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">{league.name}</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{league.description || 'Centro oficial de competición, equipos y estadísticas.'}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span>ProLeagueStats</span><span className="text-white/20">•</span><span>Código {league.inviteCode}</span>
               </div>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            {!membership && user && league.status !== 'paused' && (myPendingLeagueRequest ? (
+              <button type="button" disabled className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-300 opacity-80">Solicitud pendiente</button>
+            ) : (
+              <button type="button" onClick={handleJoinLeague} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-950/40 transition hover:bg-blue-500">Unirse a la liga</button>
+            ))}
+            {currentRole && <div className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${isOwner ? 'border-amber-300/20 bg-amber-400/10 text-amber-200' : isAdmin ? 'border-blue-300/20 bg-blue-400/10 text-blue-200' : 'border-white/10 bg-white/5 text-slate-300'}`}>{isOwner ? <ShieldCheck size={15}/> : <User size={15}/>} {ROLE_LABELS[currentRole]}</div>}
+          </div>
         </div>
+        <div className="grid grid-cols-3 border-t border-white/10 bg-black/10 sm:grid-cols-4">
+          <div className="px-5 py-4 sm:px-7"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-slate-400">Equipos</p><p className="mt-1 text-2xl font-extrabold text-white">{teams.length}</p></div>
+          <div className="border-l border-white/10 px-5 py-4 sm:px-7"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-slate-400">Partidos</p><p className="mt-1 text-2xl font-extrabold text-white">{matches.length}</p></div>
+          <div className="border-l border-white/10 px-5 py-4 sm:px-7"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-slate-400">Jugados</p><p className="mt-1 text-2xl font-extrabold text-blue-300">{matches.filter((match) => match.status === 'finished').length}</p></div>
+          <div className="hidden border-l border-white/10 px-7 py-4 sm:block"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-slate-400">Miembros</p><p className="mt-1 text-2xl font-extrabold text-white">{leagueMembers?.length ?? 0}</p></div>
+        </div>
+      </section>
 
         {/* Gestión */}
         {isAdmin && (
