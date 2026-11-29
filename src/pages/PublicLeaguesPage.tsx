@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Trophy, Users, CalendarDays, Compass } from 'lucide-react';
 import { useAsync } from '@/hooks';
-import { leagueService } from '@/services';
+import { leagueService, teamService, matchService } from '@/services';
 import { LoadingState, ErrorState } from '@/components';
 import { PublicLayout } from '@/layouts';
 
 export function PublicLeaguesPage() {
   const { data: leagues, loading, error } = useAsync(() => leagueService.getPublicLeagues(), []);
-  const { data: teams } = useAsync(() => Promise.resolve([]), []);
-  const { data: matches } = useAsync(() => Promise.resolve([]), []);
+  const { data: teams } = useAsync(() => teamService.getPublicTeams(), []);
+  const { data: matches } = useAsync(() => matchService.getPublicMatches(), []);
 
   return (
     <PublicLayout>
