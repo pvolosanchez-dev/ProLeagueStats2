@@ -203,10 +203,16 @@ async function generateSeasonSchedule(
   // of unnecessary extra rounds.
   const fixedMatches = existing.filter((match) => match.status === 'finished');
   const pendingMatches = existing.filter((match) => match.status !== 'finished');
-  const preferredFixtures = createRoundRobinFixtures(teamIds, 2);
+  const preferredFixtures = createRoundRobinFixtures(teamIds, legs);
   const preferredRoundByDirection = new Map(
     preferredFixtures.map((fixture) => [
       fixtureKey(fixture.homeTeamId, fixture.awayTeamId),
+      fixture.round,
+    ]),
+  );
+  const preferredRoundByPair = new Map(
+    createRoundRobinFixtures(teamIds, 1).map((fixture) => [
+      pairKey(fixture.homeTeamId, fixture.awayTeamId),
       fixture.round,
     ]),
   );
@@ -242,19 +248,23 @@ async function generateSeasonSchedule(
   ];
 
   pending.sort((a, b) => {
-    const roundA = preferredRoundByDirection.get(fixtureKey(a.fixture.homeTeamId, a.fixture.awayTeamId))
-      ?? a.match?.round ?? Number.MAX_SAFE_INTEGER;
-    const roundB = preferredRoundByDirection.get(fixtureKey(b.fixture.homeTeamId, b.fixture.awayTeamId))
-      ?? b.match?.round ?? Number.MAX_SAFE_INTEGER;
+    const getPreferredRound = (fixture: { homeTeamId: string; awayTeamId: string }, match: Match | null) =>
+      (legs === 1
+        ? preferredRoundByPair.get(pairKey(fixture.homeTeamId, fixture.awayTeamId))
+        : preferredRoundByDirection.get(fixtureKey(fixture.homeTeamId, fixture.awayTeamId)))
+      ?? match?.round ?? Number.MAX_SAFE_INTEGER;
+    const roundA = getPreferredRound(a.fixture, a.match);
+    const roundB = getPreferredRound(b.fixture, b.match);
     return roundA - roundB || pairKey(a.fixture.homeTeamId, a.fixture.awayTeamId)
       .localeCompare(pairKey(b.fixture.homeTeamId, b.fixture.awayTeamId));
   });
 
   const assignments: Array<{ match: Match | null; round: number; fixture: Fixture }> = [];
   for (const item of pending) {
-    const preferredRound = preferredRoundByDirection.get(
-      fixtureKey(item.fixture.homeTeamId, item.fixture.awayTeamId),
-    ) ?? item.match?.round ?? 1;
+    const preferredRound = (legs === 1
+      ? preferredRoundByPair.get(pairKey(item.fixture.homeTeamId, item.fixture.awayTeamId))
+      : preferredRoundByDirection.get(fixtureKey(item.fixture.homeTeamId, item.fixture.awayTeamId)))
+      ?? item.match?.round ?? 1;
 
     let roundIndex = -1;
     if (
