@@ -12,3 +12,6 @@ export { AwardsPage } from './AwardsPage';
 export { SchedulePage } from './SchedulePage';
 export { ScheduleEditorPage } from './ScheduleEditorPage';
 export { GroupStagePage } from './GroupStagePage';
+
+export { PublicLeaguesPage } from './PublicLeaguesPage';
+export { PublicLeaguePage } from './PublicLeaguePage';
