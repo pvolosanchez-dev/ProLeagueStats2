@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Trophy, Users, CalendarDays, BarChart3, Shield, Target, Award, Clock3 } from 'lucide-react';
 import { useAsync } from '@/hooks';
-import { leagueService, teamService, matchService, playerService } from '@/services';
+import { leagueService, teamService, matchService, playerService, awardServiceV2 } from '@/services';
 import { LoadingState, ErrorState, StandingsTable, TeamBadge } from '@/components';
 import { PublicLayout } from '@/layouts';
 import { calculateStandings } from '@/utils/standings';
 
-type PublicTab = 'overview' | 'standings' | 'matches' | 'teams' | 'players';
+type PublicTab = 'overview' | 'standings' | 'matches' | 'teams' | 'players' | 'awards';
 
 export function PublicLeaguePage() {
   const { leagueId } = useParams<{ leagueId: string }>();
@@ -16,8 +16,10 @@ export function PublicLeaguePage() {
   const { data: teams, loading: teamsLoading, error: teamsError } = useAsync(() => leagueId ? teamService.getPublicTeamsByLeague(leagueId) : Promise.resolve([]), [leagueId]);
   const { data: matches, loading: matchesLoading, error: matchesError } = useAsync(() => leagueId ? matchService.getPublicMatchesByLeague(leagueId) : Promise.resolve([]), [leagueId]);
   const { data: players, loading: playersLoading, error: playersError } = useAsync(() => leagueId && teams ? playerService.getPublicPlayersByLeague(leagueId, teams) : Promise.resolve([]), [leagueId, teams]);
-  const loading = leagueLoading || teamsLoading || matchesLoading || playersLoading;
-  const error = leagueError || teamsError || matchesError || playersError;
+  const { data: awards, loading: awardsLoading, error: awardsError } = useAsync(() => leagueId ? awardServiceV2.getPublicAwardsByLeague(leagueId) : Promise.resolve([]), [leagueId]);
+  const { data: puskas, loading: puskasLoading, error: puskasError } = useAsync(() => leagueId ? awardServiceV2.getPublicPuskasNominationsByLeague(leagueId) : Promise.resolve([]), [leagueId]);
+  const loading = leagueLoading || teamsLoading || matchesLoading || playersLoading || awardsLoading || puskasLoading;
+  const error = leagueError || teamsError || matchesError || playersError || awardsError || puskasError;
   const standings = useMemo(() => calculateStandings((teams ?? []).map((team) => team.id), matches ?? []), [teams, matches]);
   const finished = (matches ?? []).filter((match) => match.status === 'finished');
   const scheduled = (matches ?? []).filter((match) => match.status !== 'finished');
@@ -27,6 +29,7 @@ export function PublicLeaguePage() {
     { id: 'matches', label: 'Jornadas', icon: CalendarDays },
     { id: 'teams', label: 'Equipos', icon: Shield },
     { id: 'players', label: 'Estadísticas', icon: Award },
+    { id: 'awards', label: 'Premios', icon: Award },
   ];
   const teamMap = new Map((teams ?? []).map((team) => [team.id, team]));
   const sortedPlayers = [...(players ?? [])].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists || a.name.localeCompare(b.name));
@@ -62,6 +65,15 @@ export function PublicLeaguePage() {
             {tab === 'matches' && <section className="mt-6 space-y-5">{Array.from(new Set((matches ?? []).map((match) => match.round))).sort((a,b)=>a-b).map((round) => <div key={round} className="overflow-hidden rounded-2xl border border-white/10 bg-[#131c27]"><div className="border-b border-white/10 px-5 py-3"><h2 className="font-bold">Jornada {round}</h2></div><div className="grid gap-3 p-4 md:grid-cols-2">{(matches ?? []).filter((match)=>match.round===round).map((match)=><MatchRow key={match.id} match={match} teamMap={teamMap}/>)}</div></div>)}{!matches?.length && <p className="rounded-xl border border-white/10 bg-[#131c27] p-8 text-center text-sm text-slate-400">No hay jornadas registradas.</p>}</section>}
             {tab === 'teams' && <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(teams ?? []).map((team) => <Link key={team.id} to={`/dashboard/teams/${team.id}`} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#131c27] p-4 transition hover:border-blue-400/40 hover:bg-[#172333]"><TeamBadge name={team.name} shortName={team.shortName} color={team.color} logoUrl={team.logoUrl} size="lg"/><div className="min-w-0"><h3 className="truncate font-bold">{team.name}</h3><p className="mt-1 text-xs text-slate-400">{team.city}</p><p className="mt-2 text-xs font-semibold text-blue-300">Ver plantilla →</p></div></Link>)}</section>}
             {tab === 'players' && <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#131c27]"><div className="border-b border-white/10 px-5 py-4"><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Rendimiento</p><h2 className="mt-1 text-lg font-bold">Estadísticas individuales</h2></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-white/[.03] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="px-4 py-3">Jugador</th><th className="px-4 py-3">Equipo</th><th className="px-4 py-3 text-center">PJ</th><th className="px-4 py-3 text-center">Goles</th><th className="px-4 py-3 text-center">Asist.</th><th className="px-4 py-3 text-center">MVP</th></tr></thead><tbody className="divide-y divide-white/5">{sortedPlayers.map((player) => <tr key={player.id} className="hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold">{player.name}</td><td className="px-4 py-3 text-slate-400">{teamMap.get(player.teamId)?.name ?? '—'}</td><td className="px-4 py-3 text-center tabular-nums">{player.stats.gamesPlayed}</td><td className="px-4 py-3 text-center font-bold text-blue-300 tabular-nums">{player.stats.goals}</td><td className="px-4 py-3 text-center tabular-nums">{player.stats.assists}</td><td className="px-4 py-3 text-center tabular-nums">{player.stats.mvpAwards}</td></tr>)}</tbody></table></div>{!sortedPlayers.length && <p className="p-6 text-sm text-slate-400">Todavía no hay estadísticas individuales.</p>}</section>}
+
+            {tab === 'awards' && <div className="mt-6 space-y-5">
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#131c27]">
+                <div className="border-b border-white/10 px-5 py-4"><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Palmarés</p><h2 className="mt-1 text-lg font-bold">Premios de temporada</h2></div>
+                <div className="grid gap-3 p-4 sm:grid-cols-2">{(awards ?? []).map((award) => { const winner = players?.find((player) => player.id === award.winnerPlayerId); const labels: Record<string,string> = { ballon_or:'Balón de Oro', golden_boot:'Bota de Oro', puskas:'Premio Puskás', best_player:'Mejor jugador', top_scorer:'Máximo goleador', top_assister:'Máximo asistente', best_goalkeeper:'Mejor portero' }; return <div key={award.id} className="rounded-xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center gap-2 text-blue-300"><Award size={16}/><span className="text-xs font-bold uppercase tracking-wider">{labels[award.type] ?? award.type}</span></div><p className="mt-3 font-bold">{winner?.name ?? (award.votingStatus === 'closed' ? 'Ganador no disponible' : 'Premio sin ganador')}</p><p className="mt-1 text-xs text-slate-400">{award.votingStatus === 'closed' ? 'Votación finalizada' : award.votingStatus === 'open' ? 'Votación abierta' : 'Sin votación activa'} · {award.winnerVoteCount} votos</p></div>})}</div>
+                {!awards?.length && <p className="px-5 pb-5 text-sm text-slate-400">Todavía no hay premios registrados para esta competición.</p>}
+              </section>
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#131c27]"><div className="border-b border-white/10 px-5 py-4"><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Goles destacados</p><h2 className="mt-1 text-lg font-bold">Nominaciones al Puskás</h2></div><div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">{(puskas ?? []).map((nomination) => <div key={nomination.id} className="rounded-xl border border-white/10 bg-white/[.025] p-4"><p className="font-bold">{nomination.playerName}</p><p className="mt-1 text-xs text-slate-400">{teamMap.get(nomination.teamId)?.name ?? 'Equipo participante'}</p><p className="mt-3 text-xs font-semibold text-blue-300">{nomination.isWinner ? 'Ganador' : nomination.voteCount + ' votos'}</p>{nomination.winningVideoUrl && <a href={nomination.winningVideoUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs font-semibold text-blue-300 hover:text-blue-200">Ver video destacado ↗</a>}</div>)}</div>{!puskas?.length && <p className="px-5 pb-5 text-sm text-slate-400">Todavía no hay nominaciones al Puskás.</p>}</section>
+            </div>}
             <div className="mt-8 rounded-2xl border border-blue-400/20 bg-blue-500/[.06] p-6 text-center"><h2 className="text-lg font-bold">¿Quieres participar en esta liga?</h2><p className="mt-2 text-sm text-slate-400">La consulta es libre. Para solicitar acceso o participar necesitas una cuenta.</p><div className="mt-4 flex flex-wrap justify-center gap-3"><Link to="/register" className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-500">Crear cuenta</Link><Link to="/login" className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/5">Iniciar sesión</Link></div></div>
           </>}
         </div>
