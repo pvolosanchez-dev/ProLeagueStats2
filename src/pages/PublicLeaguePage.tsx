@@ -8,9 +8,9 @@ import { calculateStandings } from '@/utils/standings';
 
 export function PublicLeaguePage() {
   const { leagueId } = useParams<{ leagueId: string }>();
-  const { data: league, loading: leagueLoading, error: leagueError } = useAsync(() => leagueId ? leagueService.getLeagueById(leagueId) : Promise.resolve(null), [leagueId]);
-  const { data: teams, loading: teamsLoading, error: teamsError } = useAsync(() => leagueId ? teamService.getTeamsByLeague(leagueId) : Promise.resolve([]), [leagueId]);
-  const { data: matches, loading: matchesLoading, error: matchesError } = useAsync(() => leagueId ? matchService.getMatchesByLeague(leagueId) : Promise.resolve([]), [leagueId]);
+  const { data: league, loading: leagueLoading, error: leagueError } = useAsync(() => leagueId ? leagueService.getPublicLeagueById(leagueId) : Promise.resolve(null), [leagueId]);
+  const { data: teams, loading: teamsLoading, error: teamsError } = useAsync(() => leagueId ? teamService.getPublicTeamsByLeague(leagueId) : Promise.resolve([]), [leagueId]);
+  const { data: matches, loading: matchesLoading, error: matchesError } = useAsync(() => leagueId ? matchService.getPublicMatchesByLeague(leagueId) : Promise.resolve([]), [leagueId]);
   const loading = leagueLoading || teamsLoading || matchesLoading;
   const error = leagueError || teamsError || matchesError;
   const standings = calculateStandings((teams ?? []).map((team) => team.id), matches ?? []);
