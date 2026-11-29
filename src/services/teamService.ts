@@ -148,66 +148,18 @@ async function deleteTeam(id: string, actorId: string): Promise<void> {
 }
 
 async function setCaptain(teamId: string, captainId: string | null, actorId: string): Promise<Team> {
-  const team = await getTeamById(teamId);
-  if (!team) throw new Error('Equipo no encontrado.');
-  const league = await leagueService.getLeagueById(team.leagueId);
-  if (league?.status === 'paused') throw new Error('La liga está suspendida.');
+  if (!actorId) throw new Error('Debes iniciar sesión para asignar un capitán.');
 
-  const actorMembership = await memberService.getMemberByUser(team.leagueId, actorId);
-  if (!actorMembership || actorMembership.status !== 'active' ||
-      (actorMembership.role !== 'owner' && actorMembership.role !== 'admin')) {
-    throw new Error('Solo el propietario o administrador puede asignar capitanes.');
-  }
+  // This database function updates the team and both membership roles in a
+  // single transaction, while checking the authenticated owner/admin.
+  const { data, error } = await supabase.rpc('set_team_captain', {
+    p_team_id: teamId,
+    p_captain_id: captainId,
+  });
 
-  if (team.captainId === captainId) return team;
-
-  const previousCaptain = team.captainId
-    ? await memberService.getMemberByUser(team.leagueId, team.captainId)
-    : null;
-  const nextCaptain = captainId
-    ? await memberService.getMemberByUser(team.leagueId, captainId)
-    : null;
-
-  if (captainId && (!nextCaptain || nextCaptain.status !== 'active')) {
-    throw new Error('El capitán debe ser miembro activo de la liga.');
-  }
-  if (captainId && nextCaptain?.teamId !== team.id) {
-    throw new Error('El capitán debe pertenecer a este equipo.');
-  }
-
-  const previousRole = previousCaptain?.role ?? null;
-  const nextRole = nextCaptain?.role ?? null;
-
-  try {
-    // The captain role belongs to the current assignment, not to everyone who
-    // has ever captained this team. Keep owner/admin privileges unchanged.
-    if (previousCaptain && previousCaptain.role === 'captain') {
-      await memberService.updateMemberRole(team.leagueId, previousCaptain.userId, 'player');
-    }
-    if (nextCaptain && nextCaptain.role !== 'owner' && nextCaptain.role !== 'admin' &&
-        nextCaptain.role !== 'captain') {
-      await memberService.updateMemberRole(team.leagueId, nextCaptain.userId, 'captain');
-    }
-
-    const { data, error } = await supabase.from('teams')
-      .update({ captain_id: captainId })
-      .eq('id', teamId)
-      .select()
-      .single();
-    if (error) throw error;
-    return mapTeam(data);
-  } catch (error) {
-    // Best-effort compensation if one of the writes fails. A database RPC
-    // would be required to make this multi-table change fully atomic.
-    if (nextCaptain && nextRole && nextRole !== 'owner' && nextRole !== 'admin' &&
-        nextRole !== 'captain') {
-      await memberService.updateMemberRole(team.leagueId, nextCaptain.userId, nextRole);
-    }
-    if (previousCaptain && previousRole === 'captain') {
-      await memberService.updateMemberRole(team.leagueId, previousCaptain.userId, 'captain');
-    }
-    throw error;
-  }
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo actualizar el capitán del equipo.');
+  return mapTeam(data);
 }
 
 export const teamService = {
