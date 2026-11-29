@@ -707,13 +707,17 @@ export function LeagueDetailPage() {
       label: 'Premios',
       icon: Award,
     },
-    ...(isAdmin
+    ...(isOwner
       ? [
           {
             id: 'schedule-generator' as Tab,
             label: 'Generar calendario',
             icon: WandSparkles,
           },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
           {
             id: 'admin' as Tab,
             label: 'Administración',
