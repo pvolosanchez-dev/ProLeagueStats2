@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Trophy, Users, CalendarDays, BarChart3, Shield, Target, Award, Clock3 } from 'lucide-react';
+import { ArrowLeft, Trophy, Users, CalendarDays, BarChart3, Shield, Award, Clock3 } from 'lucide-react';
 import { useAsync } from '@/hooks';
 import { leagueService, teamService, matchService, playerService, awardServiceV2 } from '@/services';
 import { LoadingState, ErrorState, StandingsTable, TeamBadge } from '@/components';
