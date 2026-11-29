@@ -917,7 +917,6 @@ export function LeagueDetailPage() {
             ),
           )}
         </div>
-      </div>
 
       {/* Tabla */}
       {tab === 'standings' && (
