@@ -30,6 +30,29 @@ async function getPlayers(): Promise<Player[]> {
   return (data ?? []).map(mapPlayer);
 }
 
+async function getPublicPlayersByLeague(
+  leagueId: string,
+  teams: { id: string; leagueId: string }[],
+): Promise<Player[]> {
+  const teamIds = teams.filter((team) => team.leagueId === leagueId).map((team) => team.id);
+  if (!teamIds.length) return [];
+  const { data, error } = await supabase.from('players')
+    .select('id,team_id,name,position,jersey_number,photo_url,games_played,goals,assists,yellow_cards,red_cards,minutes_played,mvp_awards')
+    .in('team_id', teamIds)
+    .order('goals', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => mapPlayer({ ...row, user_id: null }));
+}
+
+async function getPublicPlayersByTeam(teamId: string): Promise<Player[]> {
+  const { data, error } = await supabase.from('players')
+    .select('id,team_id,name,position,jersey_number,photo_url,games_played,goals,assists,yellow_cards,red_cards,minutes_played,mvp_awards')
+    .eq('team_id', teamId)
+    .order('jersey_number', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((row) => mapPlayer({ ...row, user_id: null }));
+}
+
 async function getPlayersByTeam(teamId: string): Promise<Player[]> {
   const { data, error } = await supabase
     .from('players')
@@ -223,6 +246,8 @@ async function removePlayer(id: string): Promise<void> {
 export const playerService = {
   getPlayers,
   getPlayersByTeam,
+  getPublicPlayersByLeague,
+  getPublicPlayersByTeam,
   getPlayersByLeague,
   getPlayerById,
   addPlayer,
