@@ -1,58 +1,66 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: dark;
+  --pls-bg: #0b0f14;
+  --pls-panel: #151c25;
+  --pls-panel-raised: #1a2430;
+  --pls-border: #273342;
+  --pls-blue: #2675e8;
+  --pls-blue-bright: #58a5ff;
+  --pls-text: #e8eef7;
+  --pls-muted: #91a0b3;
+}
+
 @layer base {
-  html {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  body {
-    @apply bg-neutral-50 text-neutral-900 font-sans antialiased;
-  }
-
-  h1, h2, h3, h4 {
-    @apply font-display tracking-tight;
-  }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { @apply font-sans antialiased; background: var(--pls-bg); color: var(--pls-text); }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  ::selection { background: rgba(38,117,232,.35); color: #fff; }
 }
 
 @layer components {
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
-  }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn text-white shadow-sm; background: var(--pls-blue); --tw-ring-color: var(--pls-blue); }
+  .btn-primary:hover { background: #1d63ca; box-shadow: 0 8px 24px rgba(38,117,232,.2); }
+  .btn-secondary { @apply btn border; background: var(--pls-panel-raised); border-color: var(--pls-border); color: var(--pls-text); }
+  .btn-secondary:hover { background: #202d3b; }
+  .btn-ghost { @apply btn; color: var(--pls-muted); }
+  .btn-ghost:hover { background: rgba(255,255,255,.05); color: var(--pls-text); }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700 shadow-sm; }
+  .card { @apply rounded-2xl border shadow-sm; background: var(--pls-panel); border-color: var(--pls-border); }
+  .input { @apply w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2; background: #101720; border-color: var(--pls-border); color: var(--pls-text); }
+  .input::placeholder { color: #718096; }
+  .input:focus { border-color: var(--pls-blue); --tw-ring-color: rgba(38,117,232,.2); }
+  .label { @apply mb-1.5 block text-sm font-medium; color: #c5d0de; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .pls-glow { box-shadow: 0 0 28px rgba(38,117,232,.12); }
+  .pls-grid { background-image: linear-gradient(rgba(120,150,190,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(120,150,190,.045) 1px, transparent 1px); background-size: 32px 32px; }
+}
 
-  .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 shadow-sm hover:shadow-md;
-  }
-
-  .btn-secondary {
-    @apply btn bg-white text-neutral-700 border border-neutral-300 hover:bg-neutral-50 focus:ring-neutral-400;
-  }
-
-  .btn-ghost {
-    @apply btn text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus:ring-neutral-400;
-  }
-
-  .btn-danger {
-    @apply btn bg-error-600 text-white hover:bg-error-700 focus:ring-error-500 shadow-sm;
-  }
-
-  .card {
-    @apply bg-white rounded-xl border border-neutral-200 shadow-sm;
-  }
-
-  .input {
-    @apply w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder-neutral-400 transition-colors focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
-  }
-
-  .label {
-    @apply block text-sm font-medium text-neutral-700 mb-1.5;
-  }
-
-  .badge {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
-  }
+/* Dark theme compatibility for existing pages while they are migrated component by component. */
+@layer utilities {
+  .bg-white { background-color: var(--pls-panel) !important; }
+  .bg-neutral-50 { background-color: var(--pls-bg) !important; }
+  .bg-neutral-100 { background-color: #1b2531 !important; }
+  .bg-neutral-200 { background-color: #263342 !important; }
+  .text-neutral-900 { color: var(--pls-text) !important; }
+  .text-neutral-800 { color: #dce5f0 !important; }
+  .text-neutral-700 { color: #c5d0de !important; }
+  .text-neutral-600 { color: #aab7c7 !important; }
+  .text-neutral-500 { color: var(--pls-muted) !important; }
+  .text-neutral-400 { color: #8291a4 !important; }
+  .border-neutral-100 { border-color: #202b38 !important; }
+  .border-neutral-200 { border-color: var(--pls-border) !important; }
+  .border-neutral-300 { border-color: #354456 !important; }
+  .hover\\:bg-neutral-50:hover { background-color: #1b2531 !important; }
+  .hover\\:bg-neutral-100:hover { background-color: #202d3b !important; }
+  .bg-primary-50 { background-color: rgba(38,117,232,.14) !important; }
+  .bg-primary-100 { background-color: rgba(38,117,232,.2) !important; }
+  .text-primary-700, .text-primary-600 { color: var(--pls-blue-bright) !important; }
+  .border-primary-200 { border-color: rgba(88,165,255,.35) !important; }
 }
