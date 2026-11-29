@@ -15,3 +15,5 @@ export { GroupStagePage } from './GroupStagePage';
 
 export { PublicLeaguesPage } from './PublicLeaguesPage';
 export { PublicLeaguePage } from './PublicLeaguePage';
+
+export { PublicTeamPage } from './PublicTeamPage';
