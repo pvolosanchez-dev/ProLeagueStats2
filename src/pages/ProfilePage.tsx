@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks';
 import { authService } from '@/services';
-import { Avatar, RoleBadge, Spinner } from '@/components';
-import {
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
-} from '@/utils/roles';
+import { Avatar, Spinner } from '@/components';
 import { formatDate } from '@/utils/date';
 import {
   Shield,
@@ -199,14 +195,13 @@ export function ProfilePage() {
             </p>
 
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <RoleBadge role={user.role} />
-              <span className="text-sm text-neutral-500">
-                {ROLE_LABELS[user.role]}
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600">
+                Cuenta personal
               </span>
             </div>
 
             <p className="mt-2 text-sm text-neutral-500">
-              {ROLE_DESCRIPTIONS[user.role]}
+              Los roles y permisos se asignan dentro de cada liga.
             </p>
           </div>
         </div>
@@ -403,7 +398,7 @@ export function ProfilePage() {
           </div>
           <div className="flex-1">
             <p className="text-xs text-neutral-400">Rol</p>
-            <p className="text-sm font-medium text-neutral-900">{ROLE_LABELS[user.role]}</p>
+            <p className="text-sm font-medium text-neutral-900">Los permisos se asignan por liga</p>
           </div>
         </div>
 

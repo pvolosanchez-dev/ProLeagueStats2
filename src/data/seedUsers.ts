@@ -4,6 +4,9 @@ export const seedUsers: StoredUser[] = [
   {
     id: 'user-owner',
     name: 'Marco Fuentes',
+    username: 'marcofuentes',
+    bio: '',
+    profileGifUrl: null,
     email: 'owner@proleague.demo',
     password: 'demo1234',
     avatarColor: '#f59e0b',
@@ -13,6 +16,9 @@ export const seedUsers: StoredUser[] = [
   {
     id: 'user-admin',
     name: 'Elena Rivas',
+    username: 'elenarivas',
+    bio: '',
+    profileGifUrl: null,
     email: 'admin@proleague.demo',
     password: 'demo1234',
     avatarColor: '#0ea5e9',
@@ -22,6 +28,9 @@ export const seedUsers: StoredUser[] = [
   {
     id: 'user-captain',
     name: 'Diego Salazar',
+    username: 'diegosalazar',
+    bio: '',
+    profileGifUrl: null,
     email: 'captain@proleague.demo',
     password: 'demo1234',
     avatarColor: '#ef4444',
@@ -31,6 +40,9 @@ export const seedUsers: StoredUser[] = [
   {
     id: 'user-player',
     name: 'Tomás Herrera',
+    username: 'tomasherrera',
+    bio: '',
+    profileGifUrl: null,
     email: 'player@proleague.demo',
     password: 'demo1234',
     avatarColor: '#22c55e',

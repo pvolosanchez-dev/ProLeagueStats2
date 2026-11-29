@@ -145,7 +145,7 @@ export function LeagueDetailPage() {
       leagueMembers &&
       leagueMembers.length > 0
         ? authService.getUsersByIds(
-            leagueMembers.map(
+            (leagueMembers ?? []).map(
               (member) =>
                 member.userId,
             ),
@@ -435,7 +435,7 @@ export function LeagueDetailPage() {
         } = assigningMember;
 
         const memberUser =
-          leagueUsers.find(
+          (leagueUsers ?? []).find(
             (leagueUser) =>
               leagueUser.id ===
               userId,
@@ -707,13 +707,17 @@ export function LeagueDetailPage() {
       label: 'Premios',
       icon: Award,
     },
-    ...(isAdmin
+    ...(isOwner
       ? [
           {
             id: 'schedule-generator' as Tab,
             label: 'Generar calendario',
             icon: WandSparkles,
           },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
           {
             id: 'admin' as Tab,
             label: 'Administración',
@@ -1354,10 +1358,10 @@ export function LeagueDetailPage() {
                 </div>
 
                 <div className="divide-y divide-neutral-100">
-                  {leagueMembers.map(
+                  {(leagueMembers ?? []).map(
                     (member) => {
                       const memberUser =
-                        leagueUsers.find(
+                        (leagueUsers ?? []).find(
                           (
                             leagueUser,
                           ) =>
@@ -1642,7 +1646,7 @@ export function LeagueDetailPage() {
             handleConfirmMemberTeam
           }
           memberName={
-            leagueUsers.find(
+            (leagueUsers ?? []).find(
               (leagueUser) =>
                 leagueUser.id ===
                 assigningMember.userId,

@@ -121,7 +121,7 @@ async function createLeague(input: CreateLeagueInput): Promise<League> {
     id,
     name: input.name.trim(),
     description: input.description.trim(),
-    sport: 'Fútbol',
+    sport: input.sport,
     color: input.color,
     logo_url: logoUrl,
     is_public: input.isPublic,

@@ -40,11 +40,12 @@ export function calculateStandings(
         return;
       }
 
-      const homeScore =
-        match.homeScore;
+      if (match.status !== 'finished' || match.homeScore === null || match.awayScore === null) {
+        return;
+      }
 
-      const awayScore =
-        match.awayScore;
+      const homeScore = match.homeScore;
+      const awayScore = match.awayScore;
 
       home.played += 1;
       away.played += 1;

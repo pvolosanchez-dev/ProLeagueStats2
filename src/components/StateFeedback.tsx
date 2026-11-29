@@ -1,8 +1,9 @@
 import { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
-export function Spinner({ className = '' }: { className?: string }) {
-  return <Loader2 className={`animate-spin ${className}`} size={20} />;
+export function Spinner({ className = '', size = 'md' }: { className?: string; size?: 'sm' | 'md' | 'lg' }) {
+  const iconSize = size === 'sm' ? 14 : size === 'lg' ? 28 : 20;
+  return <Loader2 className={`animate-spin ${className}`} size={iconSize} />;
 }
 
 export function LoadingState({ message = 'Cargando...' }: { message?: string }) {

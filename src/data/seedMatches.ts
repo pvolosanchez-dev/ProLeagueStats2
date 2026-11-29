@@ -31,6 +31,13 @@ function buildLeagueMatches(leagueId: string, seasonId: string, teamIds: string[
         awayScore: finished ? randomInt(rand, 0, 4) : null,
         status: finished ? 'finished' : 'scheduled',
         mvpPlayerId: null,
+        wentToOvertime: false,
+        phase: 'regular',
+        playoffRound: null,
+        playoffSeriesId: null,
+        playoffLeg: null,
+        playoffSeedHome: null,
+        playoffSeedAway: null,
       });
     });
   });
