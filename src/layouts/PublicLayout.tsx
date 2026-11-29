@@ -15,12 +15,9 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <Trophy size={24} className="text-primary-600" />
             <span className="font-display text-xl font-bold text-white">ProLeagueStats</span>
           </Link>
-          <nav className="flex items-center gap-6">
-            <Link to="/login" className="text-sm font-medium text-white/90 hover:text-white transition-colors">
-              Iniciar sesión
-            </Link>
-            <Link to="/register" className="btn bg-white text-neutral-900 hover:bg-neutral-100">
-              Crear cuenta
+          <nav>
+            <Link to="/explore" className="btn bg-white text-neutral-900 hover:bg-neutral-100">
+              Entrar
             </Link>
           </nav>
         </div>

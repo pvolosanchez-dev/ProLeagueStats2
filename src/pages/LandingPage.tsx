@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Trophy, BarChart3, Users, CalendarDays, ShieldCheck, Zap, ArrowRight } from 'lucide-react';
+import { Trophy, BarChart3, Users, CalendarDays, ShieldCheck, Zap, ArrowRight, Compass } from 'lucide-react';
 import { PublicLayout } from '@/layouts';
 
 const features = [
@@ -57,13 +57,10 @@ export function LandingPage() {
             ProLeagueStats te da control total sobre ligas, equipos, calendarios y estadísticas.
             Diseñada para federaciones, clubes y organizadores que quieren profesionalizar su gestión.
           </p>
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link to="/register" className="btn bg-white text-primary-700 hover:bg-neutral-100 shadow-lg px-6 py-3 text-base">
-              Crear cuenta gratis
+          <div className="mt-10 flex justify-center">
+            <Link to="/explore" className="btn bg-white text-primary-700 hover:bg-neutral-100 shadow-lg px-8 py-3 text-base">
+              Entrar
               <ArrowRight size={18} />
-            </Link>
-            <Link to="/login" className="btn bg-white/10 text-white border border-white/20 hover:bg-white/20 backdrop-blur-sm px-6 py-3 text-base">
-              Iniciar sesión
             </Link>
           </div>
         </div>
@@ -101,11 +98,11 @@ export function LandingPage() {
             ¿Listo para profesionalizar tu liga?
           </h2>
           <p className="mt-3 text-neutral-400">
-            Crea tu cuenta en segundos y empieza a gestionar tu competición hoy mismo.
+            Explora competiciones, consulta resultados y conoce la plataforma. No necesitas una cuenta para entrar.
           </p>
-          <Link to="/register" className="btn bg-primary-600 text-white hover:bg-primary-700 shadow-lg mt-8 px-6 py-3 text-base">
-            Comenzar ahora
-            <ArrowRight size={18} />
+          <Link to="/explore" className="btn bg-primary-600 text-white hover:bg-primary-700 shadow-lg mt-8 px-6 py-3 text-base">
+            Explorar competiciones
+            <Compass size={18} />
           </Link>
         </div>
       </section>
