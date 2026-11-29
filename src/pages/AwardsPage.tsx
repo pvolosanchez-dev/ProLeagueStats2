@@ -177,9 +177,9 @@ export function AwardsPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-sm">
                 <thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Puntos</th></tr></thead>
-                <tbody>{ballon.map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right font-bold text-primary-700">{candidate.performancePoints}</td></tr>)}</tbody>
+                <tbody>{(ballon ?? []).map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right font-bold text-primary-700">{candidate.performancePoints}</td></tr>)}</tbody>
               </table>
-              {ballon.length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores con estadísticas.</p>}
+              {(ballon ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores con estadísticas.</p>}
             </div>
           </div>
         )}
@@ -187,7 +187,7 @@ export function AwardsPage() {
         {section === 'boot' && (
           <div className="p-4 sm:p-6">
             <div className="mb-4 rounded-lg border border-primary-100 bg-primary-50 p-4"><p className="font-semibold text-neutral-900">Top 15 Bota de Oro</p><p className="mt-1 text-xs text-neutral-600">Se ordena por goles y después asistencias. El primer lugar será el ganador al finalizar la temporada.</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Goles</th><th className="px-3 py-3 text-right">Pases</th><th className="px-3 py-3 text-right">Puntos</th></tr></thead><tbody>{boot.map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right font-semibold">{candidate.goals}</td><td className="px-3 py-3 text-right">{candidate.assists}</td><td className="px-3 py-3 text-right font-bold text-primary-700">{candidate.performancePoints}</td></tr>)}</tbody></table>{boot.length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores con estadísticas.</p>}</div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Goles</th><th className="px-3 py-3 text-right">Pases</th><th className="px-3 py-3 text-right">Puntos</th></tr></thead><tbody>{(boot ?? []).map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right font-semibold">{candidate.goals}</td><td className="px-3 py-3 text-right">{candidate.assists}</td><td className="px-3 py-3 text-right font-bold text-primary-700">{candidate.performancePoints}</td></tr>)}</tbody></table>{(boot ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores con estadísticas.</p>}</div>
           </div>
         )}
 
@@ -254,7 +254,7 @@ export function AwardsPage() {
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {puskas.map((nomination) => (
+              {(puskas ?? []).map((nomination) => (
                 <div key={nomination.id} className="rounded-xl border border-neutral-200 p-4">
                   <p className="font-semibold text-neutral-900">{nomination.playerName}</p>
                   <p className="mt-1 text-sm text-neutral-500">{getTeamName(nomination.teamId)}</p>
@@ -267,14 +267,14 @@ export function AwardsPage() {
               ))}
             </div>
 
-            {puskas.length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay nominaciones.</p>}
+            {(puskas ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay nominaciones.</p>}
           </div>
         )}
 
         {section === 'stats' && (
           <div className="p-4 sm:p-6">
             <div className="mb-4"><p className="font-semibold text-neutral-900">Rendimiento de todos los jugadores</p><p className="mt-1 text-xs text-neutral-500">Todos aparecen ordenados por goles, pases y MVPs. No hay límite de jugadores.</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Goles</th><th className="px-3 py-3 text-right">Pases</th><th className="px-3 py-3 text-right">MVP</th></tr></thead><tbody>{performance.map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right">{candidate.goals}</td><td className="px-3 py-3 text-right">{candidate.assists}</td><td className="px-3 py-3 text-right">{candidate.mvpAwards}</td></tr>)}</tbody></table>{performance.length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores registrados.</p>}</div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Goles</th><th className="px-3 py-3 text-right">Pases</th><th className="px-3 py-3 text-right">MVP</th></tr></thead><tbody>{(performance ?? []).map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right">{candidate.goals}</td><td className="px-3 py-3 text-right">{candidate.assists}</td><td className="px-3 py-3 text-right">{candidate.mvpAwards}</td></tr>)}</tbody></table>{(performance ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores registrados.</p>}</div>
           </div>
         )}
       </div>
