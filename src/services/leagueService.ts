@@ -48,6 +48,12 @@ async function getLeagues(): Promise<League[]> {
   return (data ?? []).map(mapLeague);
 }
 
+async function getPublicLeagues(): Promise<League[]> {
+  const { data, error } = await supabase.from('leagues').select('*').eq('is_public', true).order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(mapLeague);
+}
+
 async function getLeagueById(id: string): Promise<League | null> {
   const { data, error } = await supabase.from('leagues').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
@@ -202,6 +208,7 @@ async function getLeaguesByUser(userId: string): Promise<League[]> {
 
 export const leagueService = {
   getLeagues,
+  getPublicLeagues,
   getLeagueById,
   getLeagueByInviteCode,
   createLeague,
