@@ -26,6 +26,14 @@ async function getTeams(): Promise<Team[]> {
   return (data ?? []).map(mapTeam);
 }
 
+async function getPublicTeams(): Promise<Team[]> {
+  const { data, error } = await supabase.from('teams')
+    .select('id,league_id,name,short_name,city,color,logo_url,description,created_at,banner_url')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(mapTeam);
+}
+
 async function getPublicTeamsByLeague(leagueId: string): Promise<Team[]> {
   const { data, error } = await supabase.from('teams')
     .select('id,league_id,name,short_name,city,color,logo_url,description,created_at,banner_url')
@@ -173,6 +181,7 @@ async function setCaptain(teamId: string, captainId: string | null, actorId: str
 export const teamService = {
   getTeams,
   getTeamsByLeague,
+  getPublicTeams,
   getPublicTeamsByLeague,
   getTeamById,
   createTeam,
