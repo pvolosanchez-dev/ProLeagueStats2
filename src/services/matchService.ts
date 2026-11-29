@@ -45,13 +45,58 @@ async function updateScore(input: UpdateScoreInput, actorId: string): Promise<Ma
 
 export interface OwnerEditMatchInput { matchId: string; round: number; date: string; venue: string; homeScore: number | null; awayScore: number | null; mvpPlayerId: string | null; wentToOvertime: boolean; }
 async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Promise<Match> {
-  const match = await getMatchById(input.matchId); if (!match) throw new Error('Partido no encontrado.'); const membership = await memberService.getMemberByUser(match.leagueId, actorId); if (!membership || membership.status !== 'active' || membership.role !== 'owner') throw new Error('Solo el dueño de la liga puede editar manualmente las jornadas.');
-  if (!Number.isInteger(input.round) || input.round < 1) throw new Error('La jornada debe ser un entero mayor que 0.'); if (!input.date.trim()) throw new Error('La fecha del partido es obligatoria.');
-  if (input.homeScore !== null && (!Number.isInteger(input.homeScore) || input.homeScore < 0 || input.homeScore > 99)) throw new Error('Marcador local inválido.'); if (input.awayScore !== null && (!Number.isInteger(input.awayScore) || input.awayScore < 0 || input.awayScore > 99)) throw new Error('Marcador visitante inválido.');
-  const { data: duplicate, error: duplicateError } = await supabase.from('matches').select('id').eq('league_id', match.leagueId).eq('season_id', match.seasonId).eq('phase', match.phase).eq('round', input.round).neq('id', match.id).or(`and(home_team_id.eq.${match.homeTeamId},away_team_id.eq.${match.awayTeamId}),and(home_team_id.eq.${match.awayTeamId},away_team_id.eq.${match.homeTeamId})`).limit(1); if (duplicateError) throw duplicateError; if ((duplicate ?? []).length) throw new Error('Ese enfrentamiento ya existe en la jornada indicada.');
-  if (input.mvpPlayerId) { const { playerService } = await import('./playerService'); const mvp = await playerService.getPlayerById(input.mvpPlayerId); if (!mvp || (mvp.teamId !== match.homeTeamId && mvp.teamId !== match.awayTeamId)) throw new Error('El MVP debe pertenecer a uno de los equipos del partido.'); }
-  const status = input.homeScore === null || input.awayScore === null ? 'scheduled' : 'finished'; const { data, error } = await supabase.from('matches').update({ round: input.round, date: input.date, venue: input.venue.trim(), home_score: input.homeScore, away_score: input.awayScore, status, mvp_player_id: input.mvpPlayerId, went_to_overtime: input.wentToOvertime }).eq('id', input.matchId).select().single(); if (error) throw error;
-  await auditService.log(match.leagueId, actorId, 'match_manually_edited', `Partido ${match.id} corregido por el dueño. Jornada ${match.round} → ${input.round}.`); return mapMatch(data);
+  const match = await getMatchById(input.matchId);
+  if (!match) throw new Error('Partido no encontrado.');
+
+  const membership = await memberService.getMemberByUser(match.leagueId, actorId);
+  if (!membership || membership.status !== 'active' || membership.role !== 'owner') {
+    throw new Error('Solo el dueño de la liga puede editar manualmente las jornadas.');
+  }
+  if (!Number.isInteger(input.round) || input.round < 1) {
+    throw new Error('La jornada debe ser un entero mayor que 0.');
+  }
+  if (!input.date.trim() || Number.isNaN(Date.parse(input.date))) {
+    throw new Error('La fecha del partido no es válida.');
+  }
+  if (input.homeScore !== null &&
+      (!Number.isInteger(input.homeScore) || input.homeScore < 0 || input.homeScore > 99)) {
+    throw new Error('Marcador local inválido.');
+  }
+  if (input.awayScore !== null &&
+      (!Number.isInteger(input.awayScore) || input.awayScore < 0 || input.awayScore > 99)) {
+    throw new Error('Marcador visitante inválido.');
+  }
+
+  if (input.mvpPlayerId) {
+    const { playerService } = await import('./playerService');
+    const mvp = await playerService.getPlayerById(input.mvpPlayerId);
+    if (!mvp || (mvp.teamId !== match.homeTeamId && mvp.teamId !== match.awayTeamId)) {
+      throw new Error('El MVP debe pertenecer a uno de los equipos del partido.');
+    }
+  }
+
+  const { data, error } = await supabase.rpc('owner_edit_match', {
+    p_match_id: input.matchId,
+    p_round: input.round,
+    p_date: input.date,
+    p_venue: input.venue.trim(),
+    p_home_score: input.homeScore,
+    p_away_score: input.awayScore,
+    p_mvp_player_id: input.homeScore === null || input.awayScore === null
+      ? null
+      : input.mvpPlayerId,
+    p_went_to_overtime: input.wentToOvertime,
+  });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo actualizar el partido.');
+
+  await auditService.log(
+    match.leagueId,
+    actorId,
+    'match_manually_edited',
+    `Partido ${match.id} corregido por el dueño. Jornada ${match.round} → ${input.round}. Si cambió el marcador, revisa las estadísticas del partido.`,
+  );
+  return mapMatch(data);
 }
 
 async function deleteMatch(id: string, actorId: string): Promise<void> { const match = await getMatchById(id); if (!match) return; const league = await leagueService.getLeagueById(match.leagueId); if (league?.status === 'paused') throw new Error('La liga está suspendida.'); const membership = await memberService.getMemberByUser(match.leagueId, actorId); if (!membership || membership.status !== 'active' || (membership.role !== 'owner' && membership.role !== 'admin')) throw new Error('Solo el propietario o administrador puede eliminar partidos.'); const { error } = await supabase.from('matches').delete().eq('id', id); if (error) throw error; await auditService.log(match.leagueId, actorId, 'match_deleted', `Partido J${match.round} eliminado.`); }
