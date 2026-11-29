@@ -49,6 +49,22 @@ async function getAward(leagueId: string, seasonId: string, type: AwardType) {
   return data ? mapAward(data) : null;
 }
 
+async function getPublicAwardsByLeague(leagueId: string): Promise<SeasonAward[]> {
+  const { data, error } = await supabase.from('season_awards')
+    .select('id,league_id,season_id,type,winner_player_id,voting_status,voting_started_at,voting_ends_at,winner_vote_count,winning_video_url,winning_video_duration_seconds,created_at,finalized_at')
+    .eq('league_id', leagueId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(mapAward);
+}
+
+async function getPublicPuskasNominationsByLeague(leagueId: string): Promise<PuskasNomination[]> {
+  const { data, error } = await supabase.from('puskas_nominations')
+    .select('id,league_id,season_id,player_id,player_name,team_id,created_at,vote_count,is_winner,winning_video_url,winning_video_duration_seconds')
+    .eq('league_id', leagueId).order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((row) => mapPuskas({ ...row, nominated_by_user_id: null }));
+}
+
 async function ensureAward(leagueId: string, seasonId: string, type: AwardType) {
   const existing = await getAward(leagueId, seasonId, type);
   if (existing) return existing;
@@ -275,6 +291,8 @@ export const awardServiceV2 = {
   getBallonDorCandidates,
   getGoldenBootCandidates,
   getAllPlayerPerformance,
+  getPublicAwardsByLeague,
+  getPublicPuskasNominationsByLeague,
   nominatePuskas,
   getPuskasNominations,
   startVoting,
