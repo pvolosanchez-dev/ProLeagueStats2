@@ -82,9 +82,13 @@ async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Prom
     p_venue: input.venue.trim(),
     p_home_score: input.homeScore,
     p_away_score: input.awayScore,
-    p_mvp_player_id: input.homeScore === null || input.awayScore === null
-      ? null
-      : input.mvpPlayerId,
+    p_mvp_player_id:
+      input.homeScore === null ||
+      input.awayScore === null ||
+      input.homeScore !== match.homeScore ||
+      input.awayScore !== match.awayScore
+        ? null
+        : input.mvpPlayerId,
     p_went_to_overtime: input.wentToOvertime,
   });
   if (error) throw new Error(error.message);
