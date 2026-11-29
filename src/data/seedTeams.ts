@@ -25,6 +25,7 @@ export const seedTeams: Team[] = [
     description: 'Equipo joven con mucha ambición.',
     captainId: null,
     createdAt: '2026-01-10T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-tiburones',
@@ -37,6 +38,7 @@ export const seedTeams: Team[] = [
     description: 'Fuertes en defensa.',
     captainId: null,
     createdAt: '2026-01-10T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-panteras',
@@ -49,6 +51,7 @@ export const seedTeams: Team[] = [
     description: 'Táctica y disciplina.',
     captainId: null,
     createdAt: '2026-01-10T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-dragones',
@@ -61,6 +64,7 @@ export const seedTeams: Team[] = [
     description: 'Pasión y garra.',
     captainId: null,
     createdAt: '2026-01-10T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-titanes',
@@ -73,6 +77,7 @@ export const seedTeams: Team[] = [
     description: 'Solidez y experiencia.',
     captainId: null,
     createdAt: '2026-01-10T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-condores',
@@ -98,6 +103,7 @@ export const seedTeams: Team[] = [
     description: 'Fuerza imparable.',
     captainId: null,
     createdAt: '2026-01-15T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-halcones',
@@ -110,6 +116,7 @@ export const seedTeams: Team[] = [
     description: 'Velocidad y precisión.',
     captainId: null,
     createdAt: '2026-01-15T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-serpientes',
@@ -122,5 +129,6 @@ export const seedTeams: Team[] = [
     description: 'Sigilosos y letales.',
     captainId: null,
     createdAt: '2026-01-15T00:00:00.000Z',
+    bannerUrl: null,
   },
 ];
