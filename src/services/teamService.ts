@@ -48,6 +48,14 @@ async function getTeamsByLeague(leagueId: string): Promise<Team[]> {
   return (data ?? []).map(mapTeam);
 }
 
+async function getPublicTeamById(id: string): Promise<Team | null> {
+  const { data, error } = await supabase.from('teams')
+    .select('id,league_id,name,short_name,city,color,logo_url,description,created_at,banner_url')
+    .eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? mapTeam({ ...data, captain_id: null }) : null;
+}
+
 async function getTeamById(id: string): Promise<Team | null> {
   const { data, error } = await supabase.from('teams').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
@@ -184,6 +192,7 @@ export const teamService = {
   getPublicTeams,
   getPublicTeamsByLeague,
   getTeamById,
+  getPublicTeamById,
   createTeam,
   updateTeam,
   deleteTeam,

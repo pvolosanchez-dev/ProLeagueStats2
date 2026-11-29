@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Trophy, Users, CalendarDays, Compass } from 'lucide-react';
 import { useAsync } from '@/hooks';
 import { leagueService, teamService, matchService } from '@/services';
@@ -6,13 +6,16 @@ import { LoadingState, ErrorState } from '@/components';
 import { PublicLayout } from '@/layouts';
 
 export function PublicLeaguesPage() {
+  const { pathname } = useLocation();
+  const dashboardMode = pathname.startsWith('/dashboard');
+  const leaguePath = (id: string) => dashboardMode ? `/dashboard/leagues/${id}` : `/explore/${id}`;
   const { data: leagues, loading, error } = useAsync(() => leagueService.getPublicLeagues(), []);
   const { data: teams } = useAsync(() => teamService.getPublicTeams(), []);
   const { data: matches } = useAsync(() => matchService.getPublicMatches(), []);
 
   return (
     <PublicLayout>
-      <main className="min-h-screen bg-[#0b1018] px-5 pb-16 pt-28 text-white">
+      <main className={`min-h-screen bg-[#0b1018] px-5 pb-16 ${dashboardMode ? "pt-8" : "pt-28"} text-white`}>
         <div className="mx-auto max-w-6xl">
           <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -32,7 +35,7 @@ export function PublicLeaguesPage() {
                 const played = leagueMatches.filter((match) => match.status === 'finished').length;
                 const progress = leagueMatches.length ? Math.round(played / leagueMatches.length * 100) : 0;
                 return (
-                  <Link key={league.id} to={`/explore/${league.id}`} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#131c27] shadow-xl transition hover:-translate-y-1 hover:border-blue-400/40">
+                  <Link key={league.id} to={leaguePath(league.id)} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#131c27] shadow-xl transition hover:-translate-y-1 hover:border-blue-400/40">
                     <div className="relative h-36 overflow-hidden" style={{ background: `linear-gradient(115deg, ${league.color || '#174a88'} 0%, #111a27 48%, #0b1018 100%)` }}>
                       <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent 0 23px, rgba(255,255,255,.06) 24px)' }} />
                       <span className="absolute left-5 top-4 rounded-full border border-white/15 bg-black/20 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-white/80">{league.sport}</span>
