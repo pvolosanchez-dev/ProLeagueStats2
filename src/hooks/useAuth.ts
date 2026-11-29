@@ -9,13 +9,29 @@ export function useAuth() {
 
   useEffect(() => {
     let active = true;
+    let requestVersion = 0;
 
-    void authService.getCurrentUser().then((currentUser) => {
-      if (active) {
-        setUser(currentUser);
-        setLoading(false);
+    const refreshUser = async () => {
+      const currentRequest = ++requestVersion;
+      try {
+        const currentUser = await authService.getCurrentUser();
+        if (active && currentRequest === requestVersion) {
+          setUser(currentUser);
+        }
+      } catch {
+        // Always release the auth loading state even if the profile request
+        // fails. A later auth event can retry the lookup.
+        if (active && currentRequest === requestVersion) {
+          setUser(null);
+        }
+      } finally {
+        if (active && currentRequest === requestVersion) {
+          setLoading(false);
+        }
       }
-    });
+    };
+
+    void refreshUser();
 
     const {
       data: { subscription },
@@ -23,21 +39,19 @@ export function useAuth() {
       if (!active) return;
 
       if (!session?.user) {
+        requestVersion += 1;
         setUser(null);
         setLoading(false);
         return;
       }
 
-      void authService.getCurrentUser().then((currentUser) => {
-        if (active) {
-          setUser(currentUser);
-          setLoading(false);
-        }
-      });
+      setLoading(true);
+      void refreshUser();
     });
 
     return () => {
       active = false;
+      requestVersion += 1;
       subscription.unsubscribe();
     };
   }, []);
