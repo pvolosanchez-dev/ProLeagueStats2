@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Shield, Trophy, Users, Target, Footprints, Award } from 'lucide-react';
+import { ArrowLeft, Shield, Trophy, Users } from 'lucide-react';
 import { useAsync } from '@/hooks';
 import { teamService, playerService, leagueService, matchService } from '@/services';
 import { ErrorState, LoadingState, TeamBadge } from '@/components';
