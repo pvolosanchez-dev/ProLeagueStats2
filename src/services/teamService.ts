@@ -14,7 +14,7 @@ function mapTeam(row: any): Team {
     color: row.color,
     logoUrl: row.logo_url,
     description: row.description ?? '',
-    captainId: row.captain_id,
+    captainId: row.captain_id ?? null,
     createdAt: row.created_at,
     bannerUrl: row.banner_url,
   };
@@ -22,6 +22,14 @@ function mapTeam(row: any): Team {
 
 async function getTeams(): Promise<Team[]> {
   const { data, error } = await supabase.from('teams').select('*').order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(mapTeam);
+}
+
+async function getPublicTeamsByLeague(leagueId: string): Promise<Team[]> {
+  const { data, error } = await supabase.from('teams')
+    .select('id,league_id,name,short_name,city,color,logo_url,description,created_at,banner_url')
+    .eq('league_id', leagueId).order('created_at', { ascending: true });
   if (error) throw error;
   return (data ?? []).map(mapTeam);
 }
@@ -165,6 +173,7 @@ async function setCaptain(teamId: string, captainId: string | null, actorId: str
 export const teamService = {
   getTeams,
   getTeamsByLeague,
+  getPublicTeamsByLeague,
   getTeamById,
   createTeam,
   updateTeam,
