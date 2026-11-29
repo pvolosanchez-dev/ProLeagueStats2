@@ -472,7 +472,7 @@ export function TeamDetailPage() {
               {pendingRequests.map(
                 (request) => {
                   const requestUser =
-                    requestUsers.find(
+                    (requestUsers ?? []).find(
                       (candidate) =>
                         candidate.id ===
                         request.userId,
@@ -682,7 +682,7 @@ export function TeamDetailPage() {
             handleConfirmApproveRequest
           }
           memberName={
-            requestUsers.find(
+            (requestUsers ?? []).find(
               (requestUser) =>
                 requestUser.id ===
                 approvalRequest.userId,
