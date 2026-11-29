@@ -9,8 +9,16 @@ import { playoffService } from './playoffService';
 import { groupStageService } from './groupStageService';
 import { auditService } from './auditService';
 
-function mapMatch(row: any): Match { return { id: row.id, leagueId: row.league_id, seasonId: row.season_id, round: row.round, date: row.date, venue: row.venue ?? '', homeTeamId: row.home_team_id, awayTeamId: row.away_team_id, homeScore: row.home_score, awayScore: row.away_score, status: row.status, mvpPlayerId: row.mvp_player_id, wentToOvertime: row.went_to_overtime, phase: row.phase, playoffRound: row.playoff_round, playoffSeriesId: row.playoff_series_id, playoffLeg: row.playoff_leg, playoffSeedHome: row.playoff_seed_home, playoffSeedAway: row.playoff_seed_away }; }
+function mapMatch(row: any): Match { return { id: row.id, leagueId: row.league_id, seasonId: row.season_id ?? null, round: row.round, date: row.date, venue: row.venue ?? '', homeTeamId: row.home_team_id, awayTeamId: row.away_team_id, homeScore: row.home_score, awayScore: row.away_score, status: row.status, mvpPlayerId: row.mvp_player_id ?? null, wentToOvertime: row.went_to_overtime, phase: row.phase, playoffRound: row.playoff_round, playoffSeriesId: row.playoff_series_id, playoffLeg: row.playoff_leg, playoffSeedHome: row.playoff_seed_home, playoffSeedAway: row.playoff_seed_away }; }
 async function getMatches(): Promise<Match[]> { const { data, error } = await supabase.from('matches').select('*').order('round', { ascending: true }).order('date', { ascending: true }); if (error) throw error; return (data ?? []).map(mapMatch); }
+async function getPublicMatchesByLeague(leagueId: string): Promise<Match[]> {
+  const { data, error } = await supabase.from('matches')
+    .select('id,league_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away')
+    .eq('league_id', leagueId).order('round', { ascending: true }).order('date', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(mapMatch);
+}
+
 async function getMatchesByLeague(leagueId: string): Promise<Match[]> { const { data, error } = await supabase.from('matches').select('*').eq('league_id', leagueId).order('round', { ascending: true }).order('date', { ascending: true }); if (error) throw error; return (data ?? []).map(mapMatch); }
 async function getMatchesByTeam(teamId: string): Promise<Match[]> { const { data, error } = await supabase.from('matches').select('*').or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`).order('date', { ascending: true }); if (error) throw error; return (data ?? []).map(mapMatch); }
 async function getMatchById(id: string): Promise<Match | null> { const { data, error } = await supabase.from('matches').select('*').eq('id', id).maybeSingle(); if (error) throw error; return data ? mapMatch(data) : null; }
