@@ -6,8 +6,10 @@ export const seedSeasons: Season[] = [
     leagueId: 'league-elite',
     name: 'Temporada 2026',
     status: 'active',
+    phase: 'regular',
     startDate: '2026-07-13T00:00:00.000Z',
     endDate: null,
+    championTeamId: null,
     createdAt: '2026-01-10T00:00:00.000Z',
   },
   {
