@@ -15,7 +15,7 @@ export function PublicLeaguesPage() {
 
   return (
     <PublicLayout>
-      <main className="min-h-screen bg-[#0b1018] px-5 pb-16 pt-28 text-white">
+      <main className={`min-h-screen bg-[#0b1018] px-5 pb-16 ${dashboardMode ? "pt-8" : "pt-28"} text-white`}>
         <div className="mx-auto max-w-6xl">
           <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
