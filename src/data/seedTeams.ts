@@ -12,6 +12,7 @@ export const seedTeams: Team[] = [
     description: 'El equipo más laureado de la región.',
     captainId: 'user-captain',
     createdAt: '2026-01-10T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-lobos',
@@ -84,6 +85,7 @@ export const seedTeams: Team[] = [
     description: 'Aspirantes al ascenso.',
     captainId: null,
     createdAt: '2026-01-15T00:00:00.000Z',
+    bannerUrl: null,
   },
   {
     id: 'team-toros',
