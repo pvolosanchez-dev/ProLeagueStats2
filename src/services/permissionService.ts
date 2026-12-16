@@ -9,6 +9,7 @@ type Permission =
   | 'team:manage'
   | 'team:manage_own'
   | 'match:manage'
+  | 'match:register_result'
   | 'member:manage'
   | 'member:assign_admin'
   | 'member:assign_captain'
@@ -21,7 +22,7 @@ const PERMISSION_MATRIX: Record<Role, Permission[]> = {
   owner: [
     'league:manage', 'league:pause', 'league:delete',
     'team:create', 'team:manage', 'team:manage_own',
-    'match:manage', 'member:manage', 'member:assign_admin',
+    'match:manage', 'match:register_result', 'member:manage', 'member:assign_admin',
     'member:assign_captain', 'member:expel',
     'request:manage', 'season:manage', 'audit:view',
   ],
@@ -31,13 +32,13 @@ const PERMISSION_MATRIX: Record<Role, Permission[]> = {
     'match:manage', 'member:manage', 'member:assign_captain',
     'member:expel', 'request:manage', 'season:manage', 'audit:view',
   ],
-  captain: ['team:manage_own', 'match:manage'],
+  captain: ['team:manage_own', 'match:register_result'],
   player: [],
 };
 
 async function getRoleInLeague(leagueId: string, userId: string): Promise<Role | null> {
   const member = await memberService.getMemberByUser(leagueId, userId);
-  if (!member || member.status === 'expelled') return null;
+  if (!member || member.status !== 'active') return null;
   return member.role;
 }
 
