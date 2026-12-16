@@ -29,7 +29,7 @@ const PERMISSION_MATRIX: Record<Role, Permission[]> = {
   admin: [
     'league:manage', 'league:pause',
     'team:create', 'team:manage',
-    'match:manage', 'member:manage', 'member:assign_captain',
+    'match:manage', 'match:register_result', 'member:manage', 'member:assign_captain',
     'member:expel', 'request:manage', 'season:manage', 'audit:view',
   ],
   captain: ['team:manage_own', 'match:register_result'],
