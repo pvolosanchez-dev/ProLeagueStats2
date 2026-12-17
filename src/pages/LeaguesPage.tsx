@@ -84,10 +84,10 @@ export function LeaguesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 animate-fade-in">
+    <div className="mx-auto w-full max-w-7xl space-y-8 animate-fade-in">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">Ligas</h1>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-400">Centro de competiciones</p><h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">Mis ligas</h1>
           <p className="mt-1 text-sm text-neutral-500">
             Administra tus competiciones y únete a nuevas ligas.
           </p>
@@ -102,7 +102,7 @@ export function LeaguesPage() {
         </Link>
       </div>
 
-      <section className="card p-5">
+      <section className="relative overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29] p-5 shadow-[0_16px_40px_rgba(0,0,0,.16)] sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           <UserPlus size={18} className="text-primary-600" />
           <div>
@@ -172,7 +172,7 @@ export function LeaguesPage() {
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {leagues?.map((league) => {
             const leagueTeams =
               teams?.filter((t) => t.leagueId === league.id) ?? [];
@@ -190,7 +190,7 @@ export function LeaguesPage() {
               <Link
                 key={league.id}
                 to={`/dashboard/leagues/${league.id}`}
-                className="group relative isolate overflow-hidden rounded-2xl border border-neutral-200 bg-[#131c27] shadow-[0_18px_45px_rgba(0,0,0,.18)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:shadow-[0_24px_55px_rgba(0,0,0,.3)]"
+                className="group relative isolate overflow-hidden rounded-2xl border border-white/[.08] bg-[#111b29] shadow-[0_18px_45px_rgba(0,0,0,.18)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:shadow-[0_24px_55px_rgba(0,0,0,.3)]"
               >
                 <div className="relative h-36 overflow-hidden" style={{ background: `linear-gradient(115deg, ${league.color || '#174a88'} 0%, #111a27 48%, #0b1018 100%)` }}>
                   <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(135deg, transparent 35%, rgba(255,255,255,.12) 35.2%, transparent 35.8%), repeating-linear-gradient(0deg, transparent 0 23px, rgba(255,255,255,.06) 24px)' }} />
@@ -216,7 +216,7 @@ export function LeaguesPage() {
                     </div>
                     <ArrowRight size={18} className="mt-1 shrink-0 text-neutral-500 transition group-hover:translate-x-1 group-hover:text-blue-300" />
                   </div>
-                  <div className="mt-5 grid grid-cols-3 divide-x divide-neutral-200 rounded-xl border border-neutral-200 bg-black/10 py-3">
+                  <div className="mt-5 grid grid-cols-3 divide-x divide-white/[.08] rounded-xl border border-white/[.08] bg-black/10 py-3">
                     <div className="px-3"><p className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">Equipos</p><p className="mt-1 text-xl font-extrabold text-neutral-900">{leagueTeams.length}</p></div>
                     <div className="px-3"><p className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">Jugados</p><p className="mt-1 text-xl font-extrabold text-neutral-900">{played}<span className="text-xs font-medium text-neutral-500">/{total}</span></p></div>
                     <div className="px-3"><p className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">Avance</p><p className="mt-1 text-xl font-extrabold text-blue-300">{total ? Math.round(played / total * 100) : 0}%</p></div>
@@ -231,7 +231,7 @@ export function LeaguesPage() {
       </div>
 
       {leagues?.length === 0 && (
-        <div className="card p-10 text-center">
+        <div className="rounded-2xl border border-dashed border-white/10 bg-[#111b29] p-10 text-center">
           <Trophy
             size={36}
             className="mx-auto text-neutral-300"
