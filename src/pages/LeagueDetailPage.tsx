@@ -788,11 +788,11 @@ export function LeagueDetailPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             {!membership && user && league.status !== 'paused' && (myPendingLeagueRequest ? (
-              <button type="button" disabled className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-300 opacity-80">Solicitud pendiente</button>
+              <button type="button" disabled className="rounded-xl border border-white/15 bg-[#111b29]/5 px-4 py-2.5 text-sm font-semibold text-slate-300 opacity-80">Solicitud pendiente</button>
             ) : (
               <button type="button" onClick={handleJoinLeague} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-950/40 transition hover:bg-blue-500">Unirse a la liga</button>
             ))}
-            {currentRole && <div className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${isOwner ? 'border-amber-300/20 bg-amber-400/10 text-amber-200' : isAdmin ? 'border-blue-300/20 bg-blue-400/10 text-blue-200' : 'border-white/10 bg-white/5 text-slate-300'}`}>{isOwner ? <ShieldCheck size={15}/> : <User size={15}/>} {ROLE_LABELS[currentRole]}</div>}
+            {currentRole && <div className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${isOwner ? 'border-amber-300/20 bg-amber-400/10 text-amber-200' : isAdmin ? 'border-blue-300/20 bg-blue-400/10 text-blue-200' : 'border-white/10 bg-[#111b29]/5 text-slate-300'}`}>{isOwner ? <ShieldCheck size={15}/> : <User size={15}/>} {ROLE_LABELS[currentRole]}</div>}
           </div>
         </div>
         <div className="grid grid-cols-3 border-t border-white/10 bg-black/10 sm:grid-cols-4">
@@ -805,7 +805,7 @@ export function LeagueDetailPage() {
 
         {/* Gestión */}
         {isAdmin && (
-          <div className="border-t border-neutral-200 bg-neutral-50 px-6 py-4">
+          <div className="border-t border-white/10 bg-neutral-50 px-6 py-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-neutral-900">
@@ -869,7 +869,7 @@ export function LeagueDetailPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 overflow-x-auto border-t border-neutral-200 px-4">
+        <div className="flex gap-1 overflow-x-auto border-t border-white/10 px-4">
           {tabs.map(
             (tabItem) => (
               <button
@@ -920,7 +920,7 @@ export function LeagueDetailPage() {
 
       {/* Tabla */}
       {tab === 'standings' && (
-        <div className="card overflow-hidden">
+        <div className="rounded-2xl border border-white/[.07] bg-[#111b29] overflow-hidden">
           <StandingsTable
             standings={
               standings
@@ -936,7 +936,7 @@ export function LeagueDetailPage() {
           {isAdmin &&
             league.status !==
               'paused' && (
-              <div className="card border-primary-100 bg-primary-50 p-4">
+              <div className="rounded-2xl border border-white/[.07] bg-[#111b29] border-primary-100 bg-primary-50 p-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
                     <CalendarDays
@@ -1022,7 +1022,7 @@ export function LeagueDetailPage() {
                 )}
             </div>
           ) : (
-            <div className="card p-8 text-center">
+            <div className="rounded-2xl border border-white/[.07] bg-[#111b29] p-8 text-center">
               <CalendarDays
                 size={32}
                 className="mx-auto text-neutral-300"
@@ -1058,7 +1058,7 @@ export function LeagueDetailPage() {
           {isAdmin &&
             league.status !==
               'paused' && (
-              <div className="card border-primary-100 bg-primary-50 p-4">
+              <div className="rounded-2xl border border-white/[.07] bg-[#111b29] border-primary-100 bg-primary-50 p-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
                     <Users
@@ -1103,7 +1103,7 @@ export function LeagueDetailPage() {
                       `/dashboard/teams/${team.id}`,
                     )
                   }
-                  className="card p-5 text-left transition-shadow hover:shadow-md"
+                  className="rounded-2xl border border-white/[.07] bg-[#111b29] p-5 text-left transition-shadow hover:shadow-md"
                 >
                   <div className="flex items-center gap-3">
                     <TeamBadge
@@ -1137,7 +1137,7 @@ export function LeagueDetailPage() {
 
           {teams.length ===
             0 && (
-            <div className="card p-8 text-center">
+            <div className="rounded-2xl border border-white/[.07] bg-[#111b29] p-8 text-center">
               <Users
                 size={34}
                 className="mx-auto text-neutral-300"
@@ -1158,7 +1158,7 @@ export function LeagueDetailPage() {
       {/* Generar calendario */}
       {tab === 'schedule-generator' &&
         isAdmin && (
-          <div className="card p-1">
+          <div className="rounded-2xl border border-white/[.07] bg-[#111b29] p-1">
             <SchedulePage />
           </div>
         )}
@@ -1166,8 +1166,8 @@ export function LeagueDetailPage() {
       {/* Administración */}
       {tab === 'admin' &&
         isAdmin && (
-          <div className="card overflow-hidden">
-            <div className="border-b border-neutral-200 px-6 py-5">
+          <div className="rounded-2xl border border-white/[.07] bg-[#111b29] overflow-hidden">
+            <div className="border-b border-white/10 px-6 py-5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100">
                   <Settings
@@ -1189,7 +1189,7 @@ export function LeagueDetailPage() {
 
             <div className="space-y-4 p-6">
               {/* Rol */}
-              <div className="rounded-lg border border-neutral-200 p-4">
+              <div className="rounded-lg border border-white/10 p-4">
                 <p className="text-sm font-semibold text-neutral-900">
                   Tu rol
                 </p>
@@ -1205,8 +1205,8 @@ export function LeagueDetailPage() {
               </div>
 
               {/* Solicitudes */}
-              <div className="rounded-lg border border-neutral-200 overflow-hidden">
-                <div className="border-b border-neutral-200 px-4 py-4">
+              <div className="rounded-lg border border-white/10 overflow-hidden">
+                <div className="border-b border-white/10 px-4 py-4">
                   <p className="text-sm font-semibold text-neutral-900">
                     Solicitudes para unirse
                   </p>
@@ -1216,7 +1216,7 @@ export function LeagueDetailPage() {
                   </p>
                 </div>
 
-                <div className="divide-y divide-neutral-100">
+                <div className="divide-y divide-white/[.06]">
                   {pendingLeagueRequests.map(
                     (request) => (
                       <div
@@ -1286,8 +1286,8 @@ export function LeagueDetailPage() {
               </div>
 
               {/* Miembros */}
-              <div className="rounded-lg border border-neutral-200 overflow-hidden">
-                <div className="border-b border-neutral-200 px-4 py-4">
+              <div className="rounded-lg border border-white/10 overflow-hidden">
+                <div className="border-b border-white/10 px-4 py-4">
                   <p className="text-sm font-semibold text-neutral-900">
                     Miembros de la liga
                   </p>
@@ -1297,7 +1297,7 @@ export function LeagueDetailPage() {
                   </p>
                 </div>
 
-                <div className="divide-y divide-neutral-100">
+                <div className="divide-y divide-white/[.06]">
                   {(leagueMembers ?? []).map(
                     (member) => {
                       const memberUser =
@@ -1347,7 +1347,7 @@ export function LeagueDetailPage() {
                                     : member.role ===
                                         'captain'
                                       ? 'border-primary-200 bg-primary-50 text-primary-700'
-                                      : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+                                      : 'border-white/10 bg-neutral-50 text-neutral-600'
                               }`}
                             >
                               {
@@ -1965,7 +1965,7 @@ function CreateMatchModal({
 
         {homeTeamId &&
           awayTeamId && (
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+            <div className="rounded-lg border border-white/10 bg-neutral-50 p-4">
               <p className="text-center text-sm font-medium text-neutral-500">
                 Vista previa
               </p>
@@ -2347,7 +2347,7 @@ function ScoreEditModal({
         className="space-y-6"
       >
         {/* Marcador */}
-        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+        <div className="rounded-xl border border-white/10 bg-neutral-50 p-4">
           <div className="mb-4 text-center">
             <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">
               Jornada {match.round}
@@ -2428,7 +2428,7 @@ function ScoreEditModal({
         </div>
 
         {/* Tiempo extra */}
-        <div className="rounded-xl border border-neutral-200 p-4">
+        <div className="rounded-xl border border-white/10 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-neutral-900">
@@ -2479,7 +2479,7 @@ function ScoreEditModal({
           </div>
 
           {loadingPlayers ? (
-            <div className="rounded-lg border border-neutral-200 p-6 text-center">
+            <div className="rounded-lg border border-white/10 p-6 text-center">
               <Spinner />
 
               <p className="mt-2 text-sm text-neutral-500">
@@ -2487,15 +2487,15 @@ function ScoreEditModal({
               </p>
             </div>
           ) : players.length === 0 ? (
-            <div className="rounded-lg border border-neutral-200 p-6 text-center">
+            <div className="rounded-lg border border-white/10 p-6 text-center">
               <p className="text-sm text-neutral-500">
                 No hay jugadores registrados en estos equipos.
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-neutral-200">
+            <div className="overflow-x-auto rounded-lg border border-white/10">
               <table className="w-full min-w-[560px] text-sm">
-                <thead className="border-b border-neutral-200 bg-neutral-50">
+                <thead className="border-b border-white/10 bg-neutral-50">
                   <tr>
                     <th className="px-3 py-3 text-left font-medium text-neutral-500">
                       Jugador
@@ -2515,7 +2515,7 @@ function ScoreEditModal({
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-neutral-100">
+                <tbody className="divide-y divide-white/[.06]">
                   {players.map((player) => {
                     const team = teams.find(
                       (candidate) =>
@@ -3076,7 +3076,7 @@ function CreateTeamModal({
               <img
                 src={logoUrl}
                 alt="Vista previa del escudo"
-                className="h-16 w-16 rounded-lg border border-neutral-200 object-cover"
+                className="h-16 w-16 rounded-lg border border-white/10 object-cover"
               />
 
               <button
