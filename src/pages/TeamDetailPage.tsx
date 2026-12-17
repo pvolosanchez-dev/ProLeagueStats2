@@ -377,7 +377,7 @@ export function TeamDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 animate-fade-in">
+    <div className="mx-auto w-full max-w-6xl space-y-7 animate-fade-in">
       <button
         type="button"
         onClick={() => navigate(-1)}
@@ -408,7 +408,7 @@ export function TeamDetailPage() {
       )}
 
       {/* Team header */}
-      <div className="card p-6">
+      <div className="relative isolate overflow-hidden rounded-2xl border border-blue-400/15 bg-[#101b2a] p-6 shadow-[0_18px_50px_rgba(0,0,0,.2)]">
         <div className="flex items-center gap-4">
           <TeamBadge
             name={team.name}
@@ -444,8 +444,8 @@ export function TeamDetailPage() {
       {/* Solicitudes */}
       {canManageRequests &&
         pendingRequests.length > 0 && (
-          <div className="card overflow-hidden">
-            <div className="border-b border-neutral-200 px-5 py-4">
+          <div className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]">
+            <div className="border-b border-white/10 px-5 py-4">
               <div className="flex items-center gap-2">
                 <UserCheck
                   size={20}
@@ -468,7 +468,7 @@ export function TeamDetailPage() {
               </div>
             </div>
 
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-white/[.06]">
               {pendingRequests.map(
                 (request) => {
                   const requestUser =
@@ -552,8 +552,8 @@ export function TeamDetailPage() {
         )}
 
       {/* Roster */}
-      <div className="card">
-        <div className="flex flex-col gap-3 border-b border-neutral-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]">
+        <div className="flex flex-col gap-3 border-b border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <Users
               size={20}

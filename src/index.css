@@ -17,10 +17,11 @@
 }
 
 @layer base {
-  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; }
   body { @apply font-sans antialiased; background: var(--pls-bg); color: var(--pls-text); }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
   ::selection { background: rgba(38,117,232,.35); color: #fff; }
+  :focus-visible { outline: 2px solid var(--pls-blue-bright); outline-offset: 3px; }
 }
 
 @layer components {
@@ -63,4 +64,17 @@
   .bg-primary-100 { background-color: rgba(38,117,232,.2) !important; }
   .text-primary-700, .text-primary-600 { color: var(--pls-blue-bright) !important; }
   .border-primary-200 { border-color: rgba(88,165,255,.35) !important; }
+}
+
+/* Shared polish for the 2.0 shell: restrained contrast, accessible focus, and mobile safe areas. */
+@layer base {
+  * { scrollbar-width: thin; scrollbar-color: #344457 transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #344457; border-radius: 999px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
