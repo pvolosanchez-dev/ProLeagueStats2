@@ -47,12 +47,12 @@ export function AwardsPage() {
 
   const { data: ballon, loading: ballonLoading } = useAsync(
     () => seasonId && leagueId ? awardServiceV2.getBallonDorCandidates(leagueId, seasonId) : Promise.resolve([]),
-    [leagueId, seasonId],
+    [leagueId, seasonId, refreshKey],
   );
 
   const { data: boot, loading: bootLoading } = useAsync(
     () => seasonId && leagueId ? awardServiceV2.getGoldenBootCandidates(leagueId, seasonId) : Promise.resolve([]),
-    [leagueId, seasonId],
+    [leagueId, seasonId, refreshKey],
   );
 
   const { data: puskas, loading: puskasLoading } = useAsync(
@@ -67,7 +67,7 @@ export function AwardsPage() {
 
   const { data: performance, loading: performanceLoading } = useAsync(
     () => seasonId && leagueId ? awardServiceV2.getAllPlayerPerformance(leagueId, seasonId) : Promise.resolve([]),
-    [leagueId, seasonId],
+    [leagueId, seasonId, refreshKey],
   );
 
   if (
@@ -136,6 +136,7 @@ export function AwardsPage() {
   });
 
   const availablePuskasPlayers = (players ?? [])
+    .filter((player) => !(exclusions ?? []).some((item) => item.player_id === player.id && ['all', 'puskas'].includes(item.award_type)))
     .filter((player) => (nominationsByPlayer.get(player.id) ?? 0) < 2)
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -215,7 +216,7 @@ export function AwardsPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-sm">
-                <thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Puntos</th></tr></thead>
+                <thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Puntos</th>{canManageExclusions && <th className="px-3 py-3 text-right">Acción</th>}</tr></thead>
                 <tbody>{(ballon ?? []).map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right font-bold text-primary-700">{candidate.performancePoints}</td>{canManageExclusions && <td className="px-3 py-3 text-right"><button type="button" disabled={!!exclusionBusy} onClick={() => handleExcludePlayer(candidate.playerId, 'ballon_or')} className="text-xs font-medium text-red-600 hover:text-red-700">Excluir</button></td>}</tr>)}</tbody>
               </table>
               {(ballon ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores con estadísticas.</p>}
@@ -314,7 +315,7 @@ export function AwardsPage() {
         {section === 'stats' && (
           <div className="p-4 sm:p-6">
             <div className="mb-4"><p className="font-semibold text-neutral-900">Rendimiento de todos los jugadores</p><p className="mt-1 text-xs text-neutral-500">Todos aparecen ordenados por goles, pases y MVPs. No hay límite de jugadores.</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Goles</th><th className="px-3 py-3 text-right">Pases</th><th className="px-3 py-3 text-right">MVP</th></tr></thead><tbody>{(performance ?? []).map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right">{candidate.goals}</td><td className="px-3 py-3 text-right">{candidate.assists}</td><td className="px-3 py-3 text-right">{candidate.mvpAwards}</td>{canManageExclusions && <td className="px-3 py-3 text-right"><button type="button" disabled={!!exclusionBusy} onClick={() => handleExcludePlayer(candidate.playerId, 'all')} className="text-xs font-medium text-red-600 hover:text-red-700">Excluir de todo</button></td>}</tr>)}</tbody></table>{(performance ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores registrados.</p>}</div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b border-neutral-200 text-left text-xs uppercase text-neutral-400"><th className="px-3 py-3">Pos.</th><th className="px-3 py-3">Jugador</th><th className="px-3 py-3">Equipo</th><th className="px-3 py-3 text-right">Goles</th><th className="px-3 py-3 text-right">Pases</th><th className="px-3 py-3 text-right">MVP</th>{canManageExclusions && <th className="px-3 py-3 text-right">Acción</th>}</tr></thead><tbody>{(performance ?? []).map((candidate) => <tr key={candidate.playerId} className="border-b border-neutral-100"><td className="px-3 py-3 font-bold">{candidate.rank}</td><td className="px-3 py-3 font-medium text-neutral-900">{candidate.playerName}</td><td className="px-3 py-3 text-neutral-500">{candidate.teamName}</td><td className="px-3 py-3 text-right">{candidate.goals}</td><td className="px-3 py-3 text-right">{candidate.assists}</td><td className="px-3 py-3 text-right">{candidate.mvpAwards}</td>{canManageExclusions && <td className="px-3 py-3 text-right"><button type="button" disabled={!!exclusionBusy} onClick={() => handleExcludePlayer(candidate.playerId, 'all')} className="text-xs font-medium text-red-600 hover:text-red-700">Excluir de todo</button></td>}</tr>)}</tbody></table>{(performance ?? []).length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Todavía no hay jugadores registrados.</p>}</div>
           </div>
         )}
         {canManageExclusions && (
