@@ -2356,7 +2356,7 @@ function ScoreEditModal({
             className="btn-primary"
             disabled={
               submitting ||
-              loadingPlayers
+              (!isForfeit && loadingPlayers)
             }
           >
             {submitting ? (
