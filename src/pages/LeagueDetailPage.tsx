@@ -61,6 +61,9 @@ export function LeagueDetailPage() {
   const [tab, setTab] =
     useState<Tab>('standings');
 
+  const [matchListTab, setMatchListTab] =
+    useState<'upcoming' | 'played'>('upcoming');
+
   const [editingMatch, setEditingMatch] =
     useState<Match | null>(null);
 
@@ -970,85 +973,81 @@ export function LeagueDetailPage() {
               </div>
             )}
 
-          {matches.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {matches
-                .slice()
-                .sort(
-                  (a, b) => {
-                    if (
-                      a.round !==
-                      b.round
-                    ) {
-                      return (
-                        a.round -
-                        b.round
-                      );
-                    }
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[.07] bg-[#111b29] p-2">
+            <button
+              type="button"
+              onClick={() => setMatchListTab('upcoming')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${matchListTab === 'upcoming' ? 'bg-blue-600 text-white shadow-lg shadow-blue-950/30' : 'text-slate-400 hover:bg-white/[.05] hover:text-white'}`}
+            >
+              <CalendarDays size={16} />
+              Por jugar
+              <span className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${matchListTab === 'upcoming' ? 'bg-white/15 text-white' : 'bg-white/[.07] text-slate-400'}`}>
+                {matches.filter((match) => match.status !== 'finished').length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMatchListTab('played')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${matchListTab === 'played' ? 'bg-blue-600 text-white shadow-lg shadow-blue-950/30' : 'text-slate-400 hover:bg-white/[.05] hover:text-white'}`}
+            >
+              <Trophy size={16} />
+              Jugados
+              <span className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${matchListTab === 'played' ? 'bg-white/15 text-white' : 'bg-white/[.07] text-slate-400'}`}>
+                {matches.filter((match) => match.status === 'finished').length}
+              </span>
+            </button>
+          </div>
 
-                    return (
-                      new Date(
-                        a.date,
-                      ).getTime() -
-                      new Date(
-                        b.date,
-                      ).getTime()
-                    );
-                  },
-                )
-                .map(
-                  (match) => (
-                    <MatchCard
-                      key={match.id}
-                      match={match}
-                      teams={teams}
-                      onEditScore={(
-                        matchToEdit,
-                      ) => {
-                        if (
-                          !isAdmin ||
-                          league.status ===
-                            'paused'
-                        ) {
-                          return;
-                        }
+          {(() => {
+            const visibleMatches = matches
+              .filter((match) => matchListTab === 'played'
+                ? match.status === 'finished'
+                : match.status !== 'finished')
+              .slice()
+              .sort((a, b) => {
+                if (a.round !== b.round) return a.round - b.round;
+                return new Date(a.date).getTime() - new Date(b.date).getTime();
+              });
 
-                        setEditingMatch(
-                          matchToEdit,
-                        );
-                      }}
-                    />
-                  ),
+            return visibleMatches.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {visibleMatches.map((match) => (
+                  <MatchCard
+                    key={match.id}
+                    match={match}
+                    teams={teams}
+                    onEditScore={(matchToEdit) => {
+                      if (!isAdmin || league.status === 'paused') return;
+                      setEditingMatch(matchToEdit);
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-white/[.07] bg-[#111b29] p-8 text-center">
+                {matchListTab === 'played' ? (
+                  <Trophy size={32} className="mx-auto text-slate-500" />
+                ) : (
+                  <CalendarDays size={32} className="mx-auto text-slate-500" />
                 )}
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-white/[.07] bg-[#111b29] p-8 text-center">
-              <CalendarDays
-                size={32}
-                className="mx-auto text-neutral-300"
-              />
-
-              <p className="mt-3 text-sm text-neutral-500">
-                Todavía no hay partidos registrados.
-              </p>
-
-              {isAdmin &&
-                league.status !==
-                  'paused' && (
+                <p className="mt-3 text-sm font-semibold text-slate-300">
+                  {matchListTab === 'played' ? 'Todavía no hay partidos jugados.' : 'No hay partidos pendientes.'}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {matchListTab === 'played' ? 'Los partidos aparecerán aquí cuando tengan un resultado registrado.' : 'Los próximos enfrentamientos aparecerán aquí.'}
+                </p>
+                {matches.length === 0 && isAdmin && league.status !== 'paused' && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowCreateMatch(
-                        true,
-                      )
-                    }
+                    onClick={() => setShowCreateMatch(true)}
                     className="btn-primary mt-4"
                   >
                     Crear primer partido
                   </button>
                 )}
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
