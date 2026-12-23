@@ -99,8 +99,9 @@ async function getPublicPuskasNominationsByLeague(leagueId: string): Promise<Pus
     .eq('league_id', leagueId).order('created_at', { ascending: true });
   if (error) throw error;
   const nominations = (data ?? []).map((row) => mapPuskas({ ...row, nominated_by_user_id: null }));
-  const exclusions = await getPlayerExclusions(leagueId, [...new Set(nominations.map((n) => n.seasonId))][0] ?? '');
-  return nominations.filter((n) => !exclusions.some((e) => e.player_id === n.playerId && ['all', 'puskas'].includes(e.award_type)));
+  const seasonIds = [...new Set(nominations.map((n) => n.seasonId))];
+  const exclusions = (await Promise.all(seasonIds.map((id) => getPlayerExclusions(leagueId, id)))).flat();
+  return nominations.filter((n) => !exclusions.some((e) => e.season_id === n.seasonId && e.player_id === n.playerId && ['all', 'puskas'].includes(e.award_type)));
 }
 
 async function ensureAward(leagueId: string, seasonId: string, type: AwardType) {
@@ -119,7 +120,6 @@ async function buildCandidates(leagueId: string, seasonId: string): Promise<Awar
   const matches = (await matchService.getMatchesByLeague(leagueId)).filter((m) => m.seasonId === seasonId);
   const teamMap = new Map(teams.map((t) => [t.id, t]));
   const exclusions = await getPlayerExclusions(leagueId, seasonId);
-  const excludedAll = new Set(exclusions.filter((e) => e.award_type === 'all').map((e) => e.player_id));
 
   const candidates = await Promise.all(players.map(async (player) => {
     const team = teamMap.get(player.teamId);
@@ -201,7 +201,7 @@ async function getGoldenBootCandidates(leagueId: string, seasonId: string) {
 
 async function getAllPlayerPerformance(leagueId: string, seasonId: string) {
   const exclusions = await getPlayerExclusions(leagueId, seasonId);
-  const excluded = new Set(exclusions.filter((e) => e.award_type === 'all').map((e) => e.player_id));
+  const excluded = new Set(exclusions.map((e) => e.player_id));
   return (await buildCandidates(leagueId, seasonId)).filter((c) => !excluded.has(c.playerId))
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.mvpAwards - a.mvpAwards || b.performancePoints - a.performancePoints)
     .map((c, i) => ({ ...c, rank: i + 1 }));
@@ -299,8 +299,12 @@ async function finalizeVoting(leagueId: string, seasonId: string, type: 'ballon_
   if (award.votingEndsAt && Date.now() < new Date(award.votingEndsAt).getTime()) throw new Error('La votación todavía no ha terminado.');
   const { data: votes, error } = await supabase.from('award_votes').select('*').eq('league_id', leagueId).eq('season_id', seasonId).eq('award_type', type);
   if (error) throw error;
+  const validCandidates = type === 'ballon_or'
+    ? await getBallonDorCandidates(leagueId, seasonId)
+    : await getPuskasNominations(leagueId, seasonId);
+  const validIds = new Set(validCandidates.map((candidate) => 'playerId' in candidate ? candidate.playerId : ''));
   const totals = new Map<string, number>();
-  (votes ?? []).map(mapVote).forEach((v) => totals.set(v.candidatePlayerId, (totals.get(v.candidatePlayerId) ?? 0) + v.weight));
+  (votes ?? []).map(mapVote).filter((v) => validIds.has(v.candidatePlayerId)).forEach((v) => totals.set(v.candidatePlayerId, (totals.get(v.candidatePlayerId) ?? 0) + v.weight));
 
   let winnerPlayerId: string | null = null;
   let winnerVoteCount = 0;
