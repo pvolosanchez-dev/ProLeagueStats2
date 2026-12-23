@@ -1036,36 +1036,18 @@ export function LeagueDetailPage() {
                 <p className="mt-1 text-xs text-slate-500">
                   {matchListTab === 'played' ? 'Los partidos aparecerán aquí cuando tengan un resultado registrado.' : 'Los próximos enfrentamientos aparecerán aquí.'}
                 </p>
-              </div>
-            );
-          })()}
-            <div className="rounded-2xl border border-white/[.07] bg-[#111b29] p-8 text-center">
-              <CalendarDays
-                size={32}
-                className="mx-auto text-neutral-300"
-              />
-
-              <p className="mt-3 text-sm text-neutral-500">
-                Todavía no hay partidos registrados.
-              </p>
-
-              {isAdmin &&
-                league.status !==
-                  'paused' && (
+                {matches.length === 0 && isAdmin && league.status !== 'paused' && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowCreateMatch(
-                        true,
-                      )
-                    }
+                    onClick={() => setShowCreateMatch(true)}
                     className="btn-primary mt-4"
                   >
                     Crear primer partido
                   </button>
                 )}
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
