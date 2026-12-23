@@ -211,6 +211,7 @@ async function nominatePuskas(leagueId: string, seasonId: string, playerId: stri
   const membership = await memberService.getMemberByUser(leagueId, actorId);
   if (!membership || membership.status !== 'active' || !['owner', 'admin', 'captain'].includes(membership.role)) throw new Error('Solo el propietario, administrador o capitán puede nominar al Puskás.');
   const player = await playerService.getPlayerById(playerId);
+  if (await isPlayerExcluded(leagueId, seasonId, playerId, 'puskas')) throw new Error('Este jugador está excluido del Puskás en esta temporada.');
   const team = player ? (await teamService.getTeamsByLeague(leagueId)).find((t) => t.id === player.teamId) : null;
   if (!player || !team) throw new Error('El jugador no pertenece a esta liga.');
 
