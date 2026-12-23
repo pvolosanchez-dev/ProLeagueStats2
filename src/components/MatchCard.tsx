@@ -44,7 +44,7 @@ export function MatchCard({ match, teams, onEditScore }: MatchCardProps) {
 
       <div className="mt-3 flex items-center justify-end border-t border-neutral-100 pt-3">
         {isFinished ? (
-          <span className="badge bg-success-100 text-success-700">Finalizado</span>
+          <span className={`badge ${match.isForfeit ? 'bg-amber-100 text-amber-800' : 'bg-success-100 text-success-700'}`}>{match.isForfeit ? 'Finalizado por DF' : 'Finalizado'}</span>
         ) : onEditScore ? (
           <button type="button" onClick={() => onEditScore(match)} className="text-xs font-semibold text-primary-600 hover:text-primary-700">Registrar resultado</button>
         ) : (
