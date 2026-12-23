@@ -21,7 +21,7 @@ async function getPublicMatches(): Promise<Match[]> {
 
 async function getPublicMatchesByLeague(leagueId: string): Promise<Match[]> {
   const { data, error } = await supabase.from('matches')
-    .select('id,league_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away')
+    .select('id,league_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away,is_forfeit')
     .eq('league_id', leagueId).order('round', { ascending: true }).order('date', { ascending: true });
   if (error) throw error;
   return (data ?? []).map(mapMatch);
