@@ -2212,11 +2212,11 @@ function ScoreEditModal({
       return;
     }
 
-    if (
-      parsedHomeScore === parsedAwayScore
-    ) {
+    if (parsedHomeScore === parsedAwayScore && (match.phase === 'playoff' || wentToOvertime)) {
       setError(
-        'En Rocket League no se puede guardar un empate. El partido debe tener un ganador, incluso si fue en tiempo extra.',
+        match.phase === 'playoff'
+          ? 'En la fase de eliminación debe haber un ganador. Registra el resultado definitivo después del tiempo extra.'
+          : 'Un partido que se decidió en tiempo extra debe tener un ganador.',
       );
       return;
     }
@@ -2462,6 +2462,11 @@ function ScoreEditModal({
           {wentToOvertime && (
             <div className="mt-3 rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-700">
               El ganador recibirá 2 puntos y el perdedor 1 punto.
+            </div>
+          )}
+          {homeScore === awayScore && match.phase !== 'playoff' && !wentToOvertime && (
+            <div className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-700">
+              Empate: cada equipo recibirá 1 punto. Los empates no cuentan como tiempo extra.
             </div>
           )}
         </div>
