@@ -2039,6 +2039,12 @@ function ScoreEditModal({
 
   const [wentToOvertime, setWentToOvertime] =
     useState(match.wentToOvertime ?? false);
+  const [isForfeit, setIsForfeit] = useState(match.isForfeit ?? false);
+  const [forfeitWinnerTeamId, setForfeitWinnerTeamId] = useState<string | null>(
+    match.isForfeit && match.homeScore !== null && match.awayScore !== null
+      ? (match.homeScore > match.awayScore ? match.homeTeamId : match.awayTeamId)
+      : null,
+  );
 
   const [players, setPlayers] = useState<
     Array<{
@@ -2177,6 +2183,33 @@ function ScoreEditModal({
     event: FormEvent,
   ) => {
     event.preventDefault();
+
+    if (isForfeit) {
+      if (!forfeitWinnerTeamId) {
+        setError('Selecciona qué equipo recibirá la victoria por DF.');
+        return;
+      }
+      setSubmitting(true);
+      setError(null);
+      try {
+        const homeWins = forfeitWinnerTeamId === match.homeTeamId;
+        await matchService.updateScore({
+          matchId: match.id,
+          homeScore: homeWins ? 3 : 0,
+          awayScore: homeWins ? 0 : 3,
+          mvpPlayerId: null,
+          wentToOvertime: false,
+          isForfeit: true,
+          forfeitWinnerTeamId,
+        }, actorId);
+        onSaved();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'No se pudo registrar el DF.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     const parsedHomeScore = Number(
       homeScore,
@@ -2323,7 +2356,7 @@ function ScoreEditModal({
             className="btn-primary"
             disabled={
               submitting ||
-              loadingPlayers
+              (!isForfeit && loadingPlayers)
             }
           >
             {submitting ? (
@@ -2346,6 +2379,29 @@ function ScoreEditModal({
         onSubmit={handleSubmit}
         className="space-y-6"
       >
+        <div className="rounded-xl border border-amber-300/30 bg-amber-50 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-amber-900">Resultado por default (DF)</p>
+              <p className="mt-1 text-xs text-amber-800">El equipo ganador recibe 3 puntos y el marcador administrativo será 3-0. No se registran goles, asistencias, MVP ni participaciones individuales.</p>
+            </div>
+            <button type="button" onClick={() => { setIsForfeit((value) => !value); setForfeitWinnerTeamId(null); }} disabled={submitting} className={`rounded-lg px-4 py-2 text-sm font-semibold ${isForfeit ? 'bg-amber-700 text-white' : 'border border-amber-400 text-amber-900 hover:bg-amber-100'}`}>
+              {isForfeit ? 'Cancelar DF' : 'Registrar DF'}
+            </button>
+          </div>
+          {isForfeit && (
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => setForfeitWinnerTeamId(match.homeTeamId)} disabled={submitting} className={`rounded-lg border px-3 py-3 text-sm font-semibold ${forfeitWinnerTeamId === match.homeTeamId ? 'border-amber-700 bg-amber-100 text-amber-950' : 'border-amber-200 bg-white text-neutral-700'}`}>
+                Victoria por DF para {home?.name ?? 'Local'}
+              </button>
+              <button type="button" onClick={() => setForfeitWinnerTeamId(match.awayTeamId)} disabled={submitting} className={`rounded-lg border px-3 py-3 text-sm font-semibold ${forfeitWinnerTeamId === match.awayTeamId ? 'border-amber-700 bg-amber-100 text-amber-950' : 'border-amber-200 bg-white text-neutral-700'}`}>
+                Victoria por DF para {away?.name ?? 'Visitante'}
+              </button>
+            </div>
+          )}
+        </div>
+        {!isForfeit && (
+        <>
         {/* Marcador */}
         <div className="rounded-xl border border-white/10 bg-neutral-50 p-4">
           <div className="mb-4 text-center">
@@ -2615,6 +2671,8 @@ function ScoreEditModal({
             </div>
           )}
         </div>
+        </>
+        )}
       </form>
     </Modal>
   );

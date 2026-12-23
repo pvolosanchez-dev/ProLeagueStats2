@@ -27,6 +27,7 @@ export interface Match {
   status: MatchStatus;
   mvpPlayerId: string | null;
   wentToOvertime: boolean;
+  isForfeit?: boolean;
   phase: MatchPhase;
   playoffRound: PlayoffRound | null;
   playoffSeriesId: string | null;
