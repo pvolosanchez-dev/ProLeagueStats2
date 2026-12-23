@@ -65,7 +65,13 @@ export function calculateStandings(
        * Victoria OT = 2
        * Derrota OT = 1
        */
-      if (homeScore > awayScore) {
+      if (homeScore === awayScore) {
+        // Empate en fase regular o de grupos: 1 punto para cada equipo.
+        home.drawn += 1;
+        away.drawn += 1;
+        home.points += 1;
+        away.points += 1;
+      } else if (homeScore > awayScore) {
         home.won += 1;
 
         if (match.wentToOvertime) {
