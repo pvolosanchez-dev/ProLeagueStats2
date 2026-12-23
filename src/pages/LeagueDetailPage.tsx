@@ -2672,6 +2672,7 @@ function ScoreEditModal({
           )}
         </div>
         </>
+        )}
       </form>
     </Modal>
   );
