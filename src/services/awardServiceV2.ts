@@ -42,6 +42,42 @@ const mapPuskas = (row: any): PuskasNomination => ({
   winningVideoUrl: row.winning_video_url, winningVideoDurationSeconds: row.winning_video_duration_seconds,
 });
 
+
+type ExclusionScope = 'all' | 'ballon_or' | 'golden_boot' | 'puskas';
+
+async function getPlayerExclusions(leagueId: string, seasonId: string) {
+  const { data, error } = await supabase.from('player_award_exclusions')
+    .select('id,league_id,season_id,player_id,award_type,created_at')
+    .eq('league_id', leagueId).eq('season_id', seasonId);
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function isPlayerExcluded(leagueId: string, seasonId: string, playerId: string, scope: ExclusionScope) {
+  const rows = await getPlayerExclusions(leagueId, seasonId);
+  return rows.some((row) => row.player_id === playerId && (row.award_type === 'all' || row.award_type === scope));
+}
+
+async function setPlayerExclusion(leagueId: string, seasonId: string, playerId: string, scope: ExclusionScope, actorId: string) {
+  const membership = await memberService.getMemberByUser(leagueId, actorId);
+  if (!membership || membership.status !== 'active' || !['owner', 'admin'].includes(membership.role)) {
+    throw new Error('Solo el propietario o administrador puede gestionar exclusiones.');
+  }
+  const { error } = await supabase.from('player_award_exclusions').insert({
+    id: createId('exclusion'), league_id: leagueId, season_id: seasonId, player_id: playerId, award_type: scope,
+  });
+  if (error && error.code !== '23505') throw error;
+}
+
+async function removePlayerExclusion(exclusionId: string, leagueId: string, actorId: string) {
+  const membership = await memberService.getMemberByUser(leagueId, actorId);
+  if (!membership || membership.status !== 'active' || !['owner', 'admin'].includes(membership.role)) {
+    throw new Error('Solo el propietario o administrador puede gestionar exclusiones.');
+  }
+  const { error } = await supabase.from('player_award_exclusions').delete().eq('id', exclusionId).eq('league_id', leagueId);
+  if (error) throw error;
+}
+
 async function getAward(leagueId: string, seasonId: string, type: AwardType) {
   const { data, error } = await supabase.from('season_awards').select('*')
     .eq('league_id', leagueId).eq('season_id', seasonId).eq('type', type).maybeSingle();
@@ -62,7 +98,10 @@ async function getPublicPuskasNominationsByLeague(leagueId: string): Promise<Pus
     .select('id,league_id,season_id,player_id,player_name,team_id,created_at,vote_count,is_winner,winning_video_url,winning_video_duration_seconds')
     .eq('league_id', leagueId).order('created_at', { ascending: true });
   if (error) throw error;
-  return (data ?? []).map((row) => mapPuskas({ ...row, nominated_by_user_id: null }));
+  const nominations = (data ?? []).map((row) => mapPuskas({ ...row, nominated_by_user_id: null }));
+  const seasonIds = [...new Set(nominations.map((n) => n.seasonId))];
+  const exclusions = (await Promise.all(seasonIds.map((id) => getPlayerExclusions(leagueId, id)))).flat();
+  return nominations.filter((n) => !exclusions.some((e) => e.season_id === n.seasonId && e.player_id === n.playerId && ['all', 'puskas'].includes(e.award_type)));
 }
 
 async function ensureAward(leagueId: string, seasonId: string, type: AwardType) {
@@ -80,6 +119,7 @@ async function buildCandidates(leagueId: string, seasonId: string): Promise<Awar
   const players = await playerService.getPlayersByLeague(leagueId, teams);
   const matches = (await matchService.getMatchesByLeague(leagueId)).filter((m) => m.seasonId === seasonId);
   const teamMap = new Map(teams.map((t) => [t.id, t]));
+  const exclusions = await getPlayerExclusions(leagueId, seasonId);
 
   const candidates = await Promise.all(players.map(async (player) => {
     const team = teamMap.get(player.teamId);
@@ -142,21 +182,27 @@ async function buildCandidates(leagueId: string, seasonId: string): Promise<Awar
 }
 
 async function getBallonDorCandidates(leagueId: string, seasonId: string) {
-  return (await buildCandidates(leagueId, seasonId))
+  const exclusions = await getPlayerExclusions(leagueId, seasonId);
+  const excluded = new Set(exclusions.filter((e) => ['all', 'ballon_or'].includes(e.award_type)).map((e) => e.player_id));
+  return (await buildCandidates(leagueId, seasonId)).filter((c) => !excluded.has(c.playerId))
     .sort((a, b) => b.performancePoints - a.performancePoints || b.goals - a.goals || b.assists - a.assists || b.mvpAwards - a.mvpAwards)
     .slice(0, MAX_BALLON_CANDIDATES)
     .map((c, i) => ({ ...c, rank: i + 1 }));
 }
 
 async function getGoldenBootCandidates(leagueId: string, seasonId: string) {
-  return (await buildCandidates(leagueId, seasonId))
+  const exclusions = await getPlayerExclusions(leagueId, seasonId);
+  const excluded = new Set(exclusions.filter((e) => ['all', 'golden_boot'].includes(e.award_type)).map((e) => e.player_id));
+  return (await buildCandidates(leagueId, seasonId)).filter((c) => !excluded.has(c.playerId))
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.performancePoints - a.performancePoints)
     .slice(0, MAX_GOLDEN_BOOT_CANDIDATES)
     .map((c, i) => ({ ...c, rank: i + 1 }));
 }
 
 async function getAllPlayerPerformance(leagueId: string, seasonId: string) {
-  return (await buildCandidates(leagueId, seasonId))
+  const exclusions = await getPlayerExclusions(leagueId, seasonId);
+  const excluded = new Set(exclusions.map((e) => e.player_id));
+  return (await buildCandidates(leagueId, seasonId)).filter((c) => !excluded.has(c.playerId))
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.mvpAwards - a.mvpAwards || b.performancePoints - a.performancePoints)
     .map((c, i) => ({ ...c, rank: i + 1 }));
 }
@@ -165,6 +211,7 @@ async function nominatePuskas(leagueId: string, seasonId: string, playerId: stri
   const membership = await memberService.getMemberByUser(leagueId, actorId);
   if (!membership || membership.status !== 'active' || !['owner', 'admin', 'captain'].includes(membership.role)) throw new Error('Solo el propietario, administrador o capitán puede nominar al Puskás.');
   const player = await playerService.getPlayerById(playerId);
+  if (await isPlayerExcluded(leagueId, seasonId, playerId, 'puskas')) throw new Error('Este jugador está excluido del Puskás en esta temporada.');
   const team = player ? (await teamService.getTeamsByLeague(leagueId)).find((t) => t.id === player.teamId) : null;
   if (!player || !team) throw new Error('El jugador no pertenece a esta liga.');
 
@@ -185,7 +232,10 @@ async function getPuskasNominations(leagueId: string, seasonId: string) {
   const { data, error } = await supabase.from('puskas_nominations').select('*')
     .eq('league_id', leagueId).eq('season_id', seasonId).order('created_at', { ascending: true });
   if (error) throw error;
-  return (data ?? []).map(mapPuskas).sort((a, b) => a.playerName.localeCompare(b.playerName));
+  const exclusions = await getPlayerExclusions(leagueId, seasonId);
+  return (data ?? []).map(mapPuskas)
+    .filter((n) => !exclusions.some((e) => e.player_id === n.playerId && ['all', 'puskas'].includes(e.award_type)))
+    .sort((a, b) => a.playerName.localeCompare(b.playerName));
 }
 
 async function startVoting(leagueId: string, seasonId: string, type: 'ballon_or' | 'puskas', actorId: string) {
@@ -250,8 +300,12 @@ async function finalizeVoting(leagueId: string, seasonId: string, type: 'ballon_
   if (award.votingEndsAt && Date.now() < new Date(award.votingEndsAt).getTime()) throw new Error('La votación todavía no ha terminado.');
   const { data: votes, error } = await supabase.from('award_votes').select('*').eq('league_id', leagueId).eq('season_id', seasonId).eq('award_type', type);
   if (error) throw error;
+  const validCandidates = type === 'ballon_or'
+    ? await getBallonDorCandidates(leagueId, seasonId)
+    : await getPuskasNominations(leagueId, seasonId);
+  const validIds = new Set(validCandidates.map((candidate) => 'playerId' in candidate ? candidate.playerId : ''));
   const totals = new Map<string, number>();
-  (votes ?? []).map(mapVote).forEach((v) => totals.set(v.candidatePlayerId, (totals.get(v.candidatePlayerId) ?? 0) + v.weight));
+  (votes ?? []).map(mapVote).filter((v) => validIds.has(v.candidatePlayerId)).forEach((v) => totals.set(v.candidatePlayerId, (totals.get(v.candidatePlayerId) ?? 0) + v.weight));
 
   let winnerPlayerId: string | null = null;
   let winnerVoteCount = 0;
@@ -299,4 +353,7 @@ export const awardServiceV2 = {
   vote,
   finalizeVoting,
   getVoteCounts,
+  getPlayerExclusions,
+  setPlayerExclusion,
+  removePlayerExclusion,
 };
