@@ -25,7 +25,9 @@ begin
   if p_first_match_id = p_second_match_id then
     raise exception 'Selecciona dos partidos diferentes.';
   end if;
-  if p_first_slot not in ('home', 'away') or p_second_slot not in ('home', 'away') then
+  if p_first_slot is null or p_second_slot is null
+    or p_first_slot not in ('home', 'away')
+    or p_second_slot not in ('home', 'away') then
     raise exception 'La posición del equipo no es válida.';
   end if;
 
@@ -37,8 +39,7 @@ begin
     select * into v_second from public.matches where id = p_second_match_id for update;
     select * into v_first from public.matches where id = p_first_match_id for update;
   end if;
-  if not found and v_first.id is null then raise exception 'Partido no encontrado.'; end if;
-  if v_first.id is null or v_second.id is null then raise exception 'Uno de los partidos no existe.'; end if;
+    if v_first.id is null or v_second.id is null then raise exception 'Uno de los partidos no existe.'; end if;
 
   if v_first.league_id <> v_second.league_id
     or v_first.season_id is distinct from v_second.season_id
@@ -77,6 +78,10 @@ begin
 
   if v_first_home = v_first_away or v_second_home = v_second_away then
     raise exception 'Un equipo no puede enfrentarse a sí mismo.';
+  end if;
+  if (v_first_home = v_second_home and v_first_away = v_second_away)
+    or (v_first_home = v_second_away and v_first_away = v_second_home) then
+    raise exception 'El intercambio dejaría el mismo enfrentamiento en dos jornadas.';
   end if;
 
   if exists (
