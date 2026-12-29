@@ -31,6 +31,7 @@ import {
   TeamBadge,
   Modal,
   Spinner,
+  MatchupSwapModal,
 } from '@/components';
 import { calculateStandings } from '@/utils/standings';
 import { Match, Team, Role, Position } from '@/types';
@@ -65,6 +66,9 @@ export function LeagueDetailPage() {
     useState<'upcoming' | 'played'>('upcoming');
 
   const [editingMatch, setEditingMatch] =
+    useState<Match | null>(null);
+
+  const [editingFixtureMatch, setEditingFixtureMatch] =
     useState<Match | null>(null);
 
   const [showCreateTeam, setShowCreateTeam] =
@@ -1020,6 +1024,13 @@ export function LeagueDetailPage() {
                       if (!isAdmin || league.status === 'paused') return;
                       setEditingMatch(matchToEdit);
                     }}
+                    onEditMatchup={isOwner && league.status !== 'paused'
+                      ? (matchToEdit) => {
+                          if (matchToEdit.status !== 'finished' && matchToEdit.homeScore === null && matchToEdit.awayScore === null) {
+                            setEditingFixtureMatch(matchToEdit);
+                          }
+                        }
+                      : undefined}
                   />
                 ))}
               </div>
@@ -1624,6 +1635,27 @@ export function LeagueDetailPage() {
             }}
           />
         )}
+
+      {/* Editar enfrentamientos de jornadas no jugadas */}
+      {editingFixtureMatch && isOwner && league.status !== 'paused' && (
+        <MatchupSwapModal
+          match={editingFixtureMatch}
+          matches={matches}
+          teams={teams}
+          onClose={() => setEditingFixtureMatch(null)}
+          onSave={async (otherMatchId, firstSlot, secondSlot) => {
+            if (!user) throw new Error('Debes iniciar sesión.');
+            await matchService.swapUnplayedMatchTeams({
+              firstMatchId: editingFixtureMatch.id,
+              secondMatchId: otherMatchId,
+              firstSlot,
+              secondSlot,
+            }, user.id);
+            setEditingFixtureMatch(null);
+            window.location.reload();
+          }}
+        />
+      )}
 
       {/* Editar resultado */}
       {editingMatch &&
