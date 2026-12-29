@@ -1,7 +1,8 @@
 import { useMemo, useState, FormEvent } from 'react';
 import { ArrowLeftRight, CalendarDays } from 'lucide-react';
 import { Match, Team } from '@/types';
-import { Modal, Spinner } from '@/components';
+import { Modal } from './Modal';
+import { Spinner } from './StateFeedback';
 
 type TeamSlot = 'home' | 'away';
 
