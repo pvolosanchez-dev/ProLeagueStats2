@@ -133,5 +133,41 @@ async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Prom
   return mapMatch(data);
 }
 
+
+export interface SwapUnplayedMatchTeamsInput {
+  firstMatchId: string;
+  secondMatchId: string;
+  firstSlot: 'home' | 'away';
+  secondSlot: 'home' | 'away';
+}
+
+async function swapUnplayedMatchTeams(
+  input: SwapUnplayedMatchTeamsInput,
+  actorId: string,
+): Promise<void> {
+  if (input.firstMatchId === input.secondMatchId) {
+    throw new Error('Selecciona dos partidos diferentes.');
+  }
+  const { error } = await supabase.rpc('swap_unplayed_match_teams', {
+    p_first_match_id: input.firstMatchId,
+    p_second_match_id: input.secondMatchId,
+    p_first_slot: input.firstSlot,
+    p_second_slot: input.secondSlot,
+  });
+  if (error) throw new Error(error.message);
+  const [firstMatch, secondMatch] = await Promise.all([
+    getMatchById(input.firstMatchId),
+    getMatchById(input.secondMatchId),
+  ]);
+  if (firstMatch && secondMatch) {
+    await auditService.log(
+      firstMatch.leagueId,
+      actorId,
+      'matchups_swapped',
+      `Intercambio de equipos entre J${firstMatch.round} y J${secondMatch.round}.`,
+    );
+  }
+}
+
 async function deleteMatch(id: string, actorId: string): Promise<void> { const match = await getMatchById(id); if (!match) return; const league = await leagueService.getLeagueById(match.leagueId); if (league?.status === 'paused') throw new Error('La liga está suspendida.'); const membership = await memberService.getMemberByUser(match.leagueId, actorId); if (!membership || membership.status !== 'active' || (membership.role !== 'owner' && membership.role !== 'admin')) throw new Error('Solo el propietario o administrador puede eliminar partidos.'); const { error } = await supabase.from('matches').delete().eq('id', id); if (error) throw error; await auditService.log(match.leagueId, actorId, 'match_deleted', `Partido J${match.round} eliminado.`); }
-export const matchService = { getMatches, getPublicMatches, getPublicMatchesByLeague, getMatchesByLeague, getMatchesByTeam, getMatchById, createMatch, updateScore, ownerEditMatch, deleteMatch };
+export const matchService = { getMatches, getPublicMatches, getPublicMatchesByLeague, getMatchesByLeague, getMatchesByTeam, getMatchById, createMatch, updateScore, ownerEditMatch, swapUnplayedMatchTeams, deleteMatch };
