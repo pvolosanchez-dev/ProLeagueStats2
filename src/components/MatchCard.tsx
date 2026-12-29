@@ -6,9 +6,10 @@ interface MatchCardProps {
   match: Match;
   teams: Team[];
   onEditScore?: (match: Match) => void;
+  onEditMatchup?: (match: Match) => void;
 }
 
-export function MatchCard({ match, teams, onEditScore }: MatchCardProps) {
+export function MatchCard({ match, teams, onEditScore, onEditMatchup }: MatchCardProps) {
   const homeTeam = teams.find((team) => team.id === match.homeTeamId);
   const awayTeam = teams.find((team) => team.id === match.awayTeamId);
   if (!homeTeam || !awayTeam) return null;
@@ -42,13 +43,20 @@ export function MatchCard({ match, teams, onEditScore }: MatchCardProps) {
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-end border-t border-neutral-100 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-neutral-100 pt-3">
         {isFinished ? (
           <span className={`badge ${match.isForfeit ? 'bg-amber-100 text-amber-800' : 'bg-success-100 text-success-700'}`}>{match.isForfeit ? 'Finalizado por DF' : 'Finalizado'}</span>
-        ) : onEditScore ? (
-          <button type="button" onClick={() => onEditScore(match)} className="text-xs font-semibold text-primary-600 hover:text-primary-700">Registrar resultado</button>
         ) : (
-          <span className="badge bg-warning-100 text-warning-700">Programado</span>
+          <>
+            {onEditMatchup && (
+              <button type="button" onClick={() => onEditMatchup(match)} className="text-xs font-semibold text-blue-600 hover:text-blue-700">Editar enfrentamiento</button>
+            )}
+            {onEditScore ? (
+              <button type="button" onClick={() => onEditScore(match)} className="text-xs font-semibold text-primary-600 hover:text-primary-700">Registrar resultado</button>
+            ) : !onEditMatchup ? (
+              <span className="badge bg-warning-100 text-warning-700">Programado</span>
+            ) : null}
+          </>
         )}
       </div>
     </div>
