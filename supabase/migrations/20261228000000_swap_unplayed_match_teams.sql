@@ -79,6 +79,15 @@ begin
   if v_first_home = v_first_away or v_second_home = v_second_away then
     raise exception 'Un equipo no puede enfrentarse a sí mismo.';
   end if;
+
+  -- If both fixtures are in the same round, all four team slots must remain distinct.
+  if v_first.round = v_second.round
+    and (
+      v_first_home in (v_second_home, v_second_away)
+      or v_first_away in (v_second_home, v_second_away)
+    ) then
+    raise exception 'Un equipo no puede jugar dos partidos en la misma jornada.';
+  end if;
   if (v_first_home = v_second_home and v_first_away = v_second_away)
     or (v_first_home = v_second_away and v_first_away = v_second_home) then
     raise exception 'El intercambio dejaría el mismo enfrentamiento en dos jornadas.';
