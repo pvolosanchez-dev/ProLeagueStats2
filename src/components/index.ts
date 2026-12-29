@@ -13,3 +13,5 @@ export { LeagueNav } from './LeagueNav';
 export { AwardCard } from './AwardCard';
 export { MemberTable } from './MemberTable';
 export { JoinRequestList } from './JoinRequestList';
+
+export { MatchupSwapModal } from './MatchupSwapModal';
