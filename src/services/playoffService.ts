@@ -487,47 +487,31 @@ export async function advancePlayoffRound(
   await assertCanManagePlayoffs(leagueId, actorId);
 
   const matches = await readMatches();
-
   const quarterfinals = getRoundSeries(matches, 'quarterfinal', leagueId, seasonId);
-  if (quarterfinals.length > 0) {
-    if (!(await areRoundSeriesDecided(quarterfinals))) return [];
-    return generateNextRound(
-      leagueId,
-      seasonId,
-      actorId,
-      'semifinal',
-      'quarterfinal',
-    );
-  }
-
   const semifinals = getRoundSeries(matches, 'semifinal', leagueId, seasonId);
-  if (semifinals.length > 0) {
-    if (!(await areRoundSeriesDecided(semifinals))) return [];
-    return generateNextRound(
-      leagueId,
-      seasonId,
-      actorId,
-      'final',
-      'semifinal',
-    );
+  const finals = getRoundSeries(matches, 'final', leagueId, seasonId);
+
+  // Advance only when the current round is complete and the next round does not exist.
+  if (quarterfinals.length > 0 && semifinals.length === 0) {
+    if (!(await areRoundSeriesDecided(quarterfinals))) return [];
+    return generateNextRound(leagueId, seasonId, actorId, 'semifinal', 'quarterfinal');
   }
 
-  const finals = getRoundSeries(matches, 'final', leagueId, seasonId);
-  if (finals.length > 0) {
-    if (!(await areRoundSeriesDecided(finals))) return [];
+  if (semifinals.length > 0 && finals.length === 0) {
+    if (!(await areRoundSeriesDecided(semifinals))) return [];
+    return generateNextRound(leagueId, seasonId, actorId, 'final', 'semifinal');
+  }
 
+  if (finals.length > 0 && await areRoundSeriesDecided(finals)) {
     const season = await seasonService.getActiveSeason(leagueId);
     if (season && season.id === seasonId) {
-      const finalSeriesId = finals[0];
-      const championTeamId = finalSeriesId ? await getSeriesWinner(finalSeriesId) : null;
+      const championTeamId = await getSeriesWinner(finals[0]);
       await seasonService.finish(season.id, championTeamId);
       await auditService.log(
         leagueId,
         actorId,
         'season_finished',
-        championTeamId
-          ? `La final terminó. Campeón: ${championTeamId}. La temporada ha finalizado oficialmente.`
-          : 'La final terminó. La temporada ha finalizado oficialmente.',
+        `La final terminó. Campeón: ${championTeamId}. La temporada ha finalizado oficialmente.`,
       );
     }
   }
