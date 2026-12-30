@@ -248,6 +248,12 @@ export function LeagueDetailPage() {
     currentRole === 'owner' ||
     currentRole === 'admin';
 
+  const canEditMatchResult = (match: Match) =>
+    isAdmin ||
+    (currentRole === 'captain' &&
+      !!membership?.teamId &&
+      [match.homeTeamId, match.awayTeamId].includes(membership.teamId));
+
   const pendingLeagueRequests =
     leagueRequests?.filter(
       (request) =>
@@ -1056,7 +1062,7 @@ export function LeagueDetailPage() {
                                   <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-200">{away.name}</span>
                                   <strong className="text-sm tabular-nums text-white">{match.status === 'finished' ? match.awayScore : '–'}</strong>
                                 </div>
-                                {isAdmin && league.status !== 'paused' && (
+                                {canEditMatchResult(match) && league.status !== 'paused' && (
                                   <button type="button" onClick={() => setEditingMatch(match)} className="mt-2 w-full rounded-md border border-blue-400/20 bg-blue-500/10 px-2 py-1.5 text-[10px] font-bold text-blue-200 transition hover:bg-blue-500/20">
                                     {match.status === 'finished' ? 'Editar resultado' : 'Registrar resultado'}
                                   </button>
@@ -1873,7 +1879,7 @@ export function LeagueDetailPage() {
 
       {/* Editar resultado */}
       {editingMatch &&
-        isAdmin &&
+        canEditMatchResult(editingMatch) &&
         league.status !==
           'paused' && (
           <ScoreEditModal
