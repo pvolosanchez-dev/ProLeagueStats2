@@ -143,16 +143,6 @@ begin
     or (p_away_score is not null and (p_away_score < 0 or p_away_score > 99)) then
     raise exception 'Marcador inválido.';
   end if;
-  if exists (
-    select 1 from public.matches m
-    where m.league_id = v_match.league_id
-      and m.season_id is not distinct from v_match.season_id
-      and m.phase = v_match.phase and m.round = p_round and m.id <> p_match_id
-      and (
-        (m.home_team_id = v_match.home_team_id and m.away_team_id = v_match.away_team_id)
-        or (m.home_team_id = v_match.away_team_id and m.away_team_id = v_match.home_team_id)
-      )
-  ) then raise exception 'Ese enfrentamiento ya existe en la jornada indicada.'; end if;
   if p_mvp_player_id is not null and not exists (
     select 1 from public.players p
     where p.id = p_mvp_player_id and p.team_id in (v_match.home_team_id, v_match.away_team_id)
@@ -217,5 +207,36 @@ begin
   returning * into v_match;
 
   return v_match;
+end;
+$function$;
+
+-- The compatibility RPC now delegates directly; repeated fixtures are valid by design.
+create or replace function private._owner_edit_match_allow_repeat(
+  p_match_id text,
+  p_round integer,
+  p_date timestamptz,
+  p_venue text,
+  p_home_score integer,
+  p_away_score integer,
+  p_mvp_player_id text,
+  p_went_to_overtime boolean,
+  p_allow_repeated_matchup boolean
+)
+returns public.matches
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  return private._owner_edit_match(
+    p_match_id,
+    p_round,
+    p_date,
+    p_venue,
+    p_home_score,
+    p_away_score,
+    p_mvp_player_id,
+    p_went_to_overtime
+  );
 end;
 $function$;
