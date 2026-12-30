@@ -73,7 +73,7 @@ async function updateScore(input: UpdateScoreInput, actorId: string): Promise<Ma
   return updatedMatch;
 }
 
-export interface OwnerEditMatchInput { matchId: string; round: number; date: string; venue: string; homeScore: number | null; awayScore: number | null; mvpPlayerId: string | null; wentToOvertime: boolean; }
+export interface OwnerEditMatchInput { matchId: string; round: number; date: string; venue: string; homeScore: number | null; awayScore: number | null; mvpPlayerId: string | null; wentToOvertime: boolean; allowRepeatedMatchup?: boolean; }
 async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Promise<Match> {
   const match = await getMatchById(input.matchId);
   if (!match) throw new Error('Partido no encontrado.');
@@ -105,7 +105,7 @@ async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Prom
     }
   }
 
-  const { data, error } = await supabase.rpc('owner_edit_match', {
+  const { data, error } = await supabase.rpc(input.allowRepeatedMatchup ? 'owner_edit_match_allow_repeat' : 'owner_edit_match', {
     p_match_id: input.matchId,
     p_round: input.round,
     p_date: input.date,
@@ -120,6 +120,7 @@ async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Prom
         ? null
         : input.mvpPlayerId,
     p_went_to_overtime: input.wentToOvertime,
+    ...(input.allowRepeatedMatchup ? { p_allow_repeated_matchup: true } : {}),
   });
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el partido.');
