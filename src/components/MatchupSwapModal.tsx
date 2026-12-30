@@ -28,6 +28,7 @@ export function MatchupSwapModal({
       item.seasonId === match.seasonId &&
       item.phase === 'regular' &&
       match.phase === 'regular' &&
+      item.round === match.round &&
       item.status !== 'finished' &&
       item.homeScore === null &&
       item.awayScore === null
@@ -58,7 +59,7 @@ export function MatchupSwapModal({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!otherMatch) {
-      setError('Selecciona otra jornada para realizar el intercambio.');
+      setError('Selecciona otro partido de esta misma jornada para realizar el intercambio.');
       return;
     }
     if (firstTeamId === secondTeamId) {
@@ -91,7 +92,7 @@ export function MatchupSwapModal({
     >
       <form id="matchup-swap-form" onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-neutral-500">
-          Intercambia un equipo de esta jornada por uno de otra jornada. Ambos partidos deben seguir sin jugarse.
+          Elige un equipo de otro partido de esta misma jornada. Los equipos se intercambiarán entre ambos partidos, así ninguno jugará dos veces en la jornada. Puedes repetir enfrentamientos que ya existan en otras jornadas.
         </p>
         {error && <div className="rounded-lg border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-700">{error}</div>}
         <div className="rounded-xl border border-neutral-200 p-4">
@@ -107,10 +108,10 @@ export function MatchupSwapModal({
           <ArrowLeftRight size={16} /> Intercambiar equipos
         </div>
         <div className="rounded-xl border border-neutral-200 p-4">
-          <label className="label" htmlFor="swap-other-match">Segundo partido</label>
+          <label className="label" htmlFor="swap-other-match">Otro partido de la jornada {match.round}</label>
           <select id="swap-other-match" className="input mb-3" value={otherMatchId} onChange={(event) => setOtherMatchId(event.target.value)} disabled={submitting}>
             {availableMatches.map((item) => (
-              <option key={item.id} value={item.id}>Jornada {item.round} · {teamName(item.homeTeamId)} vs. {teamName(item.awayTeamId)}</option>
+              <option key={item.id} value={item.id}>{teamName(item.homeTeamId)} vs. {teamName(item.awayTeamId)}</option>
             ))}
           </select>
           {otherMatch ? (
@@ -122,14 +123,14 @@ export function MatchupSwapModal({
               </select>
             </>
           ) : (
-            <p className="text-sm text-neutral-500">No hay otro partido pendiente disponible en esta temporada.</p>
+            <p className="text-sm text-neutral-500">No hay otro partido pendiente en esta jornada para intercambiar equipos.</p>
           )}
         </div>
         {otherMatch && (
           <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
             <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-blue-700"><CalendarDays size={14} /> Vista previa del cambio</p>
             <p className="text-sm font-semibold text-neutral-900">Jornada {match.round}: {teamName(previewFirstHome)} vs. {teamName(previewFirstAway)}</p>
-            <p className="mt-2 text-sm font-semibold text-neutral-900">Jornada {otherMatch.round}: {teamName(previewSecondHome)} vs. {teamName(previewSecondAway)}</p>
+            <p className="mt-2 text-sm font-semibold text-neutral-900">Jornada {match.round}: {teamName(previewSecondHome)} vs. {teamName(previewSecondAway)}</p>
           </div>
         )}
       </form>
