@@ -36,10 +36,12 @@ import {
 import { calculateStandings } from '@/utils/standings';
 import { Match, Team, Role, Position } from '@/types';
 import { SchedulePage } from './SchedulePage';
+import { PlayoffTab } from './PlayoffTab';
 
 type Tab =
   | 'standings'
   | 'matches'
+  | 'playoff'
   | 'teams'
   | 'awards'
   | 'schedule-generator'
@@ -704,6 +706,7 @@ export function LeagueDetailPage() {
       label: 'Partidos',
       icon: CalendarDays,
     },
+    ...(league.format === 'league-playoff' ? [{ id: 'playoff' as Tab, label: 'Liguilla', icon: Trophy }] : []),
     {
       id: 'teams',
       label: 'Equipos',
@@ -935,6 +938,17 @@ export function LeagueDetailPage() {
             teams={teams}
           />
         </div>
+      )}
+
+      {/* Liguilla: Top 8 provisional during regular season, official bracket after completion */}
+      {tab === 'playoff' && league.format === 'league-playoff' && (
+        <PlayoffTab
+          teams={teams}
+          standings={standings}
+          matches={matches.filter((match) => !league.seasonId || match.seasonId === league.seasonId)}
+          isAdmin={isAdmin && league.status !== 'paused'}
+          onEditScore={(match) => setEditingMatch(match)}
+        />
       )}
 
       {/* Partidos */}
