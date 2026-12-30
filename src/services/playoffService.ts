@@ -503,16 +503,19 @@ export async function advancePlayoffRound(
   }
 
   if (finals.length > 0 && await areRoundSeriesDecided(finals)) {
-    const season = await seasonService.getActiveSeason(leagueId);
-    if (season && season.id === seasonId) {
+    // A corrected final result must also update the champion of an already-finished season.
+    const season = (await seasonService.getByLeague(leagueId)).find((item) => item.id === seasonId);
+    if (season) {
       const championTeamId = await getSeriesWinner(finals[0]);
-      await seasonService.finish(season.id, championTeamId);
-      await auditService.log(
-        leagueId,
-        actorId,
-        'season_finished',
-        `La final terminó. Campeón: ${championTeamId}. La temporada ha finalizado oficialmente.`,
-      );
+      if (season.status !== 'finished' || season.championTeamId !== championTeamId) {
+        await seasonService.finish(season.id, championTeamId);
+        await auditService.log(
+          leagueId,
+          actorId,
+          'season_finished',
+          `La final terminó. Campeón: ${championTeamId}. La temporada ha finalizado oficialmente.`,
+        );
+      }
     }
   }
 
