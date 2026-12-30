@@ -34,12 +34,14 @@ import {
   MatchupSwapModal,
 } from '@/components';
 import { calculateStandings } from '@/utils/standings';
+import { isRegularSeasonComplete } from '@/utils/regularSeason';
 import { Match, Team, Role, Position } from '@/types';
 import { SchedulePage } from './SchedulePage';
 
 type Tab =
   | 'standings'
   | 'matches'
+  | 'playoff'
   | 'teams'
   | 'awards'
   | 'schedule-generator'
@@ -210,6 +212,22 @@ export function LeagueDetailPage() {
         match.leagueId === league.id,
     ) ?? [];
 
+  const regularSeasonMatches = matches.filter(
+    (match) => match.seasonId === league.seasonId && match.phase === 'regular',
+  );
+  const playoffMatches = matches.filter(
+    (match) => match.seasonId === league.seasonId && match.phase === 'playoff',
+  );
+  const playoffStandings = calculateStandings(
+    teams.map((team) => team.id),
+    regularSeasonMatches,
+  );
+  const regularSeasonComplete = isRegularSeasonComplete(
+    teams.map((team) => team.id),
+    regularSeasonMatches,
+  );
+  const playoffIsOfficial = playoffMatches.length > 0;
+
   const standings =
     calculateStandings(
       teams.map(
@@ -229,6 +247,12 @@ export function LeagueDetailPage() {
   const isAdmin =
     currentRole === 'owner' ||
     currentRole === 'admin';
+
+  const canEditMatchResult = (match: Match) =>
+    isAdmin ||
+    (currentRole === 'captain' &&
+      !!membership?.teamId &&
+      [match.homeTeamId, match.awayTeamId].includes(membership.teamId));
 
   const pendingLeagueRequests =
     leagueRequests?.filter(
@@ -704,6 +728,13 @@ export function LeagueDetailPage() {
       label: 'Partidos',
       icon: CalendarDays,
     },
+    ...(league.format === 'league-playoff'
+      ? [{
+          id: 'playoff' as Tab,
+          label: 'Liguilla',
+          icon: Trophy,
+        }]
+      : []),
     {
       id: 'teams',
       label: 'Equipos',
@@ -934,6 +965,195 @@ export function LeagueDetailPage() {
             }
             teams={teams}
           />
+        </div>
+      )}
+
+      {/* Liguilla */}
+      {tab === 'playoff' && league.format === 'league-playoff' && (
+        <div className="space-y-6 animate-fade-in">
+          <section className="relative isolate overflow-hidden rounded-2xl border border-blue-400/20 bg-[#0b1420] p-5 shadow-[0_18px_50px_rgba(0,0,0,.25)] sm:p-7">
+            <div className="absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.25em] text-blue-300">ProLeagueStats · Fase final</p>
+                <h2 className="mt-2 text-3xl font-black tracking-tight text-white">LIGUILLA</h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  {playoffIsOfficial ? 'Cuadro oficial · Los ocho clasificados ya están definidos.' : 'Clasificación provisional · Los cruces cambian con la tabla.'}
+                </p>
+              </div>
+              <span className={`rounded-full border px-3 py-1.5 text-xs font-bold ${playoffIsOfficial ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-blue-400/30 bg-blue-400/10 text-blue-200'}`}>
+                {playoffIsOfficial ? 'Liguilla oficial' : regularSeasonComplete ? 'Fase regular completada' : 'Top 8 provisional'}
+              </span>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[.07] px-5 py-4">
+              <div>
+                <h3 className="font-bold text-white">{playoffIsOfficial ? 'Equipos clasificados' : 'Así va la zona de Liguilla'}</h3>
+                <p className="mt-1 text-xs text-slate-400">Los primeros ocho de la tabla general obtienen su lugar.</p>
+              </div>
+              <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-bold text-blue-300">TOP 8</span>
+            </div>
+            {playoffStandings.length >= 8 ? (
+              <div className="overflow-x-auto bg-white">
+                <StandingsTable standings={playoffStandings.slice(0, 8)} teams={teams} />
+              </div>
+            ) : (
+              <div className="p-8 text-center text-sm text-slate-400">Se necesitan al menos ocho equipos para mostrar la clasificación de Liguilla.</div>
+            )}
+          </section>
+
+          {playoffIsOfficial ? (
+            <section className="space-y-3">
+              <div>
+                <h3 className="font-bold text-white">Cuadro de eliminación</h3>
+                <p className="mt-1 text-xs text-slate-400">Los cruces oficiales se mantienen fijos durante toda la fase final.</p>
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-white/[.07] bg-[#0b1420] p-4 sm:p-6">
+                <div className="grid min-w-[960px] grid-cols-3 gap-6">
+                  {([
+                    { key: 'quarterfinal', label: 'CUARTOS DE FINAL', empty: 'Los cuatro cruces iniciales.' },
+                    { key: 'semifinal', label: 'SEMIFINALES', empty: 'Se generan cuando terminen los cuartos.' },
+                    { key: 'final', label: 'FINAL', empty: 'Se genera cuando terminen las semifinales.' },
+                  ] as const).map((round) => {
+                    const grouped = new Map<string, Match[]>();
+                    playoffMatches.filter((match) => match.playoffRound === round.key && match.playoffSeriesId).forEach((match) => {
+                      const key = match.playoffSeriesId as string;
+                      grouped.set(key, [...(grouped.get(key) ?? []), match]);
+                    });
+                    const seriesGroups = [...grouped.values()].map((series) => series.sort((a, b) => (a.playoffLeg ?? 0) - (b.playoffLeg ?? 0)));
+                    return (
+                      <div key={round.key} className="flex min-h-[360px] flex-col gap-4">
+                        <div className="border-b border-blue-400/25 pb-3">
+                          <h4 className="text-xs font-black tracking-[.18em] text-blue-200">{round.label}</h4>
+                          <p className="mt-1 text-[10px] text-slate-500">{seriesGroups.length ? `${seriesGroups.length} series` : 'Pendiente'}</p>
+                        </div>
+                        {seriesGroups.length ? seriesGroups.map((series, index) => {
+                          const firstLeg = series.find((match) => match.playoffLeg === 1) ?? series[0];
+                          const secondLeg = series.find((match) => match.playoffLeg === 2);
+                          const homeTeam = teams.find((team) => team.id === firstLeg.homeTeamId);
+                          const awayTeam = teams.find((team) => team.id === firstLeg.awayTeamId);
+                          if (!homeTeam || !awayTeam) return null;
+                          const complete = series.every((match) => match.status === 'finished' && match.homeScore !== null && match.awayScore !== null);
+                          const aggregateHome = (firstLeg.homeScore ?? 0) + (secondLeg?.awayScore ?? 0);
+                          const aggregateAway = (firstLeg.awayScore ?? 0) + (secondLeg?.homeScore ?? 0);
+                          let winnerId: string | null = null;
+                          if (complete && aggregateHome !== aggregateAway) winnerId = aggregateHome > aggregateAway ? homeTeam.id : awayTeam.id;
+                          else if (complete && secondLeg?.wentToOvertime && secondLeg.homeScore !== secondLeg.awayScore) winnerId = secondLeg.homeScore! > secondLeg.awayScore! ? secondLeg.homeTeamId : secondLeg.awayTeamId;
+                          else if (complete && !secondLeg && firstLeg.wentToOvertime && firstLeg.homeScore !== firstLeg.awayScore) winnerId = firstLeg.homeScore! > firstLeg.awayScore! ? firstLeg.homeTeamId : firstLeg.awayTeamId;
+                          const renderLeg = (match: Match, label: string) => {
+                            const home = teams.find((team) => team.id === match.homeTeamId);
+                            const away = teams.find((team) => team.id === match.awayTeamId);
+                            if (!home || !away) return null;
+                            return (
+                              <div key={match.id} className="rounded-lg border border-white/[.06] bg-[#0d1927] p-2.5">
+                                <div className="mb-2 flex items-center justify-between">
+                                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
+                                  <span className={`text-[9px] font-semibold ${match.status === 'finished' ? 'text-emerald-300' : 'text-slate-500'}`}>{match.status === 'finished' ? 'FINALIZADO' : 'PENDIENTE'}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <TeamBadge name={home.name} shortName={home.shortName} color={home.color} logoUrl={home.logoUrl} size="sm" />
+                                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-200">{home.name}</span>
+                                  <strong className="text-sm tabular-nums text-white">{match.status === 'finished' ? match.homeScore : '–'}</strong>
+                                </div>
+                                <div className="mt-2 flex items-center gap-2">
+                                  <TeamBadge name={away.name} shortName={away.shortName} color={away.color} logoUrl={away.logoUrl} size="sm" />
+                                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-200">{away.name}</span>
+                                  <strong className="text-sm tabular-nums text-white">{match.status === 'finished' ? match.awayScore : '–'}</strong>
+                                </div>
+                                {canEditMatchResult(match) && league.status !== 'paused' && (
+                                  <button type="button" onClick={() => setEditingMatch(match)} className="mt-2 w-full rounded-md border border-blue-400/20 bg-blue-500/10 px-2 py-1.5 text-[10px] font-bold text-blue-200 transition hover:bg-blue-500/20">
+                                    {match.status === 'finished' ? 'Editar resultado' : 'Registrar resultado'}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          };
+                          return (
+                            <div key={firstLeg.playoffSeriesId ?? index} className="rounded-xl border border-blue-400/15 bg-[#111d2c] p-3 shadow-lg shadow-black/10">
+                              <div className="mb-3 flex items-center justify-between gap-2">
+                                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Serie {index + 1}</span>
+                                {firstLeg.playoffSeedHome && firstLeg.playoffSeedAway && <span className="text-[9px] font-bold text-blue-300">#{firstLeg.playoffSeedHome} vs #{firstLeg.playoffSeedAway}</span>}
+                              </div>
+                              <div className="mb-3 flex items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <TeamBadge name={homeTeam.name} shortName={homeTeam.shortName} color={homeTeam.color} logoUrl={homeTeam.logoUrl} size="md" />
+                                  <span className="truncate text-xs font-bold text-white">{homeTeam.name}</span>
+                                </div>
+                                <span className="text-[10px] font-black text-blue-300">VS</span>
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span className="truncate text-right text-xs font-bold text-white">{awayTeam.name}</span>
+                                  <TeamBadge name={awayTeam.name} shortName={awayTeam.shortName} color={awayTeam.color} logoUrl={awayTeam.logoUrl} size="md" />
+                                </div>
+                              </div>
+                              {renderLeg(firstLeg, secondLeg ? 'IDA' : 'PARTIDO ÚNICO')}
+                              {secondLeg && <div className="mt-2">{renderLeg(secondLeg, 'VUELTA')}</div>}
+                              <div className="mt-3 flex items-center justify-between border-t border-white/[.07] pt-3">
+                                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Global</span>
+                                <strong className="text-lg tabular-nums text-white">{complete ? `${aggregateHome} - ${aggregateAway}` : '—'}</strong>
+                              </div>
+                              {winnerId && <div className="mt-2 rounded-lg bg-emerald-400/10 px-3 py-2 text-center text-[10px] font-bold uppercase tracking-wider text-emerald-300">Clasificado: {teams.find((team) => team.id === winnerId)?.name}</div>}
+                            </div>
+                          );
+                        }) : (
+                          <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-white/10 p-5 text-center text-xs leading-5 text-slate-500">{round.empty}</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className="space-y-3">
+              <div>
+                <h3 className="font-bold text-white">Cruces provisionales</h3>
+                <p className="mt-1 text-xs text-slate-400">Se actualizan automáticamente según la posición de cada equipo. Todavía no son partidos oficiales.</p>
+              </div>
+              {playoffStandings.length >= 8 ? (
+                <div className="overflow-x-auto rounded-2xl border border-white/[.07] bg-[#0b1420] p-4 sm:p-6">
+                  <div className="grid min-w-[850px] grid-cols-3 gap-6">
+                    <div className="space-y-4">
+                      <h4 className="border-b border-blue-400/25 pb-3 text-xs font-black tracking-[.18em] text-blue-200">CUARTOS DE FINAL</h4>
+                      {([[1, 8], [2, 7], [3, 6], [4, 5]] as const).map(([top, bottom]) => {
+                        const first = playoffStandings[top - 1];
+                        const second = playoffStandings[bottom - 1];
+                        const firstTeam = teams.find((team) => team.id === first.teamId);
+                        const secondTeam = teams.find((team) => team.id === second.teamId);
+                        if (!firstTeam || !secondTeam) return null;
+                        return (
+                          <div key={top} className="rounded-xl border border-blue-400/15 bg-[#111d2c] p-3">
+                            {[{ seed: top, team: firstTeam }, { seed: bottom, team: secondTeam }].map((entry) => (
+                              <div key={entry.seed} className="flex items-center gap-2 py-2">
+                                <span className="w-5 text-xs font-black text-blue-300">#{entry.seed}</span>
+                                <TeamBadge name={entry.team.name} shortName={entry.team.shortName} color={entry.team.color} logoUrl={entry.team.logoUrl} size="sm" />
+                                <span className="truncate text-xs font-semibold text-white">{entry.team.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="flex flex-col gap-4">
+                      <h4 className="border-b border-blue-400/25 pb-3 text-xs font-black tracking-[.18em] text-blue-200">SEMIFINALES</h4>
+                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Los cuatro ganadores avanzarán automáticamente.</div>
+                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Cruces por definir.</div>
+                    </div>
+                    <div className="flex flex-col gap-4">
+                      <h4 className="border-b border-blue-400/25 pb-3 text-xs font-black tracking-[.18em] text-blue-200">FINAL</h4>
+                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-slate-500">Los dos ganadores de semifinales disputarán el título.</div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-white/10 bg-[#0b1420] p-8 text-center text-sm text-slate-400">La Liguilla aparecerá aquí cuando haya al menos ocho equipos.</div>
+              )}
+              {regularSeasonComplete && (
+                <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-200">Todos los partidos programados de la fase regular están finalizados. El cuadro oficial se habilitará automáticamente.</p>
+              )}
+            </section>
+          )}
         </div>
       )}
 
@@ -1659,7 +1879,7 @@ export function LeagueDetailPage() {
 
       {/* Editar resultado */}
       {editingMatch &&
-        isAdmin &&
+        canEditMatchResult(editingMatch) &&
         league.status !==
           'paused' && (
           <ScoreEditModal

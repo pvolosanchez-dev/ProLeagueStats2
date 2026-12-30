@@ -13,64 +13,23 @@ export function isRegularSeasonComplete(
   teamIds: string[],
   matches: Match[],
 ): boolean {
-  const uniqueTeams = [
-    ...new Set(teamIds),
-  ];
+  const uniqueTeams = [...new Set(teamIds)];
+  if (uniqueTeams.length < 2) return false;
 
-  if (uniqueTeams.length < 2) {
-    return false;
-  }
+  // La fase regular termina cuando TODOS los partidos programados
+  // de esta temporada están finalizados, incluso si hay vueltas o
+  // enfrentamientos repetidos entre los mismos equipos.
+  const scheduledRegularMatches = matches.filter(
+    (match) => match.phase === 'regular',
+  );
 
-  const expectedMatchups =
-    new Set<string>();
+  if (scheduledRegularMatches.length === 0) return false;
 
-  for (
-    let i = 0;
-    i < uniqueTeams.length;
-    i++
-  ) {
-    for (
-      let j = i + 1;
-      j < uniqueTeams.length;
-      j++
-    ) {
-      expectedMatchups.add(
-        getMatchupKey(
-          uniqueTeams[i],
-          uniqueTeams[j],
-        ),
-      );
-    }
-  }
-
-  const completedMatchups =
-    new Set<string>();
-
-  matches
-    .filter(
-      (match) =>
-        match.status === 'finished' &&
-        match.homeScore !== null &&
-        match.awayScore !== null &&
-        uniqueTeams.includes(
-          match.homeTeamId,
-        ) &&
-        uniqueTeams.includes(
-          match.awayTeamId,
-        ),
-    )
-    .forEach((match) => {
-      completedMatchups.add(
-        getMatchupKey(
-          match.homeTeamId,
-          match.awayTeamId,
-        ),
-      );
-    });
-
-  return (
-    completedMatchups.size >=
-    expectedMatchups.size
+  return scheduledRegularMatches.every(
+    (match) =>
+      match.status === 'finished' &&
+      match.homeScore !== null &&
+      match.awayScore !== null,
   );
 }
 

@@ -99,6 +99,7 @@ async function assertCanManagePlayoffs(leagueId: string, actorId: string): Promi
 
 async function getLeagueStandings(
   leagueId: string,
+  seasonId: string,
   matches: Match[],
 ): Promise<Standing[]> {
   const teams = await teamService.getTeamsByLeague(leagueId);
@@ -108,6 +109,7 @@ async function getLeagueStandings(
     matches.filter(
       (match) =>
         match.leagueId === leagueId &&
+        match.seasonId === seasonId &&
         match.phase === 'regular' &&
         match.status === 'finished',
     ),
@@ -236,12 +238,14 @@ function createSeriesMatches({
   ];
 }
 
-function getRoundSeries(matches: Match[], round: PlayoffRound): string[] {
+function getRoundSeries(matches: Match[], leagueId: string, seasonId: string, round: PlayoffRound): string[] {
   return [
     ...new Set(
       matches
         .filter(
           (match) =>
+            match.leagueId === leagueId &&
+            match.seasonId === seasonId &&
             match.phase === 'playoff' &&
             match.playoffRound === round &&
             Boolean(match.playoffSeriesId),
@@ -307,7 +311,7 @@ export async function generateTop8Playoff(
     throw new Error('Se necesitan al menos 8 equipos para generar la liguilla.');
   }
 
-  const standings = await getLeagueStandings(leagueId, matches);
+  const standings = await getLeagueStandings(leagueId, seasonId, matches);
   const top8 = standings.slice(0, 8);
   if (top8.length < 8) {
     throw new Error('No hay suficientes equipos clasificados para generar la liguilla.');
@@ -384,7 +388,7 @@ async function generateNextRound(
 
   if (existing.length > 0) return existing;
 
-  const sourceSeriesIds = getRoundSeries(matches, sourceRound);
+  const sourceSeriesIds = getRoundSeries(matches, leagueId, seasonId, sourceRound);
   if (sourceSeriesIds.length === 0) return [];
 
   if (!(await areRoundSeriesDecided(sourceSeriesIds))) return [];
@@ -483,43 +487,30 @@ export async function advancePlayoffRound(
   await assertCanManagePlayoffs(leagueId, actorId);
 
   const matches = await readMatches();
+  const quarterfinals = getRoundSeries(matches, leagueId, seasonId, 'quarterfinal');
+  const semifinals = getRoundSeries(matches, leagueId, seasonId, 'semifinal');
+  const finals = getRoundSeries(matches, leagueId, seasonId, 'final');
 
-  const quarterfinals = getRoundSeries(matches, 'quarterfinal');
-  if (quarterfinals.length > 0) {
-    if (!(await areRoundSeriesDecided(quarterfinals))) return [];
-    return generateNextRound(
-      leagueId,
-      seasonId,
-      actorId,
-      'semifinal',
-      'quarterfinal',
-    );
+  if (quarterfinals.length > 0 && !(await areRoundSeriesDecided(quarterfinals))) return [];
+  if (quarterfinals.length > 0 && semifinals.length === 0) {
+    return generateNextRound(leagueId, seasonId, actorId, 'semifinal', 'quarterfinal');
   }
 
-  const semifinals = getRoundSeries(matches, 'semifinal');
-  if (semifinals.length > 0) {
-    if (!(await areRoundSeriesDecided(semifinals))) return [];
-    return generateNextRound(
-      leagueId,
-      seasonId,
-      actorId,
-      'final',
-      'semifinal',
-    );
+  if (semifinals.length > 0 && !(await areRoundSeriesDecided(semifinals))) return [];
+  if (semifinals.length > 0 && finals.length === 0) {
+    return generateNextRound(leagueId, seasonId, actorId, 'final', 'semifinal');
   }
 
-  const finals = getRoundSeries(matches, 'final');
-  if (finals.length > 0) {
-    if (!(await areRoundSeriesDecided(finals))) return [];
-
+  if (finals.length > 0 && await areRoundSeriesDecided(finals)) {
+    const championTeamId = await getSeriesWinner(finals[0]);
     const season = await seasonService.getActiveSeason(leagueId);
     if (season && season.id === seasonId) {
-      await seasonService.finish(season.id);
+      await seasonService.finish(season.id, championTeamId);
       await auditService.log(
         leagueId,
         actorId,
-        'season_finished',
-        'La final terminó. La temporada ha finalizado oficialmente.',
+        'champion_declared',
+        `Campeón de la temporada: ${championTeamId}.`,
       );
     }
   }
