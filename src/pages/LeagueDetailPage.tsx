@@ -996,7 +996,7 @@ export function LeagueDetailPage() {
               <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-bold text-blue-300">TOP 8</span>
             </div>
             {playoffStandings.length >= 8 ? (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto bg-white">
                 <StandingsTable standings={playoffStandings.slice(0, 8)} teams={teams} />
               </div>
             ) : (
