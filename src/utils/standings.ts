@@ -50,11 +50,14 @@ export function calculateStandings(
       home.played += 1;
       away.played += 1;
 
-      home.goalsFor += homeScore;
-      home.goalsAgainst += awayScore;
+      // Administrative defaults award points but never alter goals or goal difference.
+      if (!match.isForfeit) {
+        home.goalsFor += homeScore;
+        home.goalsAgainst += awayScore;
 
-      away.goalsFor += awayScore;
-      away.goalsAgainst += homeScore;
+        away.goalsFor += awayScore;
+        away.goalsAgainst += homeScore;
+      }
 
       /*
        * Rocket League:
