@@ -38,7 +38,6 @@ async function createMatch(input: CreateMatchInput, actorId: string): Promise<Ma
   const membership = await memberService.getMemberByUser(input.leagueId, actorId); if (!membership || membership.status !== 'active' || (membership.role !== 'owner' && membership.role !== 'admin')) throw new Error('Solo el propietario o administrador puede crear partidos.');
   if (!Number.isInteger(input.round) || input.round < 1) throw new Error('La jornada debe ser un número válido mayor que 0.'); if (!input.date.trim()) throw new Error('Debes indicar la fecha y hora del partido.'); if (!input.homeTeamId || !input.awayTeamId) throw new Error('Debes seleccionar ambos equipos.'); if (input.homeTeamId === input.awayTeamId) throw new Error('Un equipo no puede jugar contra sí mismo.');
   const [homeTeam, awayTeam] = await Promise.all([teamService.getTeamById(input.homeTeamId), teamService.getTeamById(input.awayTeamId)]); if (!homeTeam || !awayTeam) throw new Error('Uno de los equipos no existe.'); if (homeTeam.leagueId !== input.leagueId || awayTeam.leagueId !== input.leagueId) throw new Error('Los dos equipos deben pertenecer a esta liga.');
-  const { data: duplicates, error: duplicateError } = await supabase.from('matches').select('id').eq('league_id', input.leagueId).eq('round', input.round).or(`and(home_team_id.eq.${input.homeTeamId},away_team_id.eq.${input.awayTeamId}),and(home_team_id.eq.${input.awayTeamId},away_team_id.eq.${input.homeTeamId})`).limit(1); if (duplicateError) throw duplicateError; if ((duplicates ?? []).length > 0) throw new Error('Ese enfrentamiento ya existe en esta jornada.');
   const id = `match-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`; const { data, error } = await supabase.from('matches').insert({ id, league_id: input.leagueId, season_id: input.seasonId ?? league.seasonId ?? null, round: input.round, date: input.date, venue: input.venue.trim(), home_team_id: input.homeTeamId, away_team_id: input.awayTeamId, home_score: null, away_score: null, status: 'scheduled', mvp_player_id: null, went_to_overtime: false, phase: 'regular', playoff_round: null, playoff_series_id: null, playoff_leg: null, playoff_seed_home: null, playoff_seed_away: null }).select().single();
   if (error) throw error; await auditService.log(input.leagueId, actorId, 'match_created', `Partido J${input.round} creado: ${homeTeam.name} vs ${awayTeam.name}.`); return mapMatch(data);
 }
@@ -69,7 +68,19 @@ async function updateScore(input: UpdateScoreInput, actorId: string): Promise<Ma
     if (updatedMatch.phase === 'group' && updatedMatch.seasonId) { const complete = await groupStageService.groupStageComplete(updatedMatch.seasonId); if (complete) { await seasonService.setPhase(updatedMatch.seasonId, 'playoff'); await groupStageService.generateKnockout(match.leagueId, updatedMatch.seasonId, actorId); await auditService.log(match.leagueId, actorId, 'group_stage_finished', 'Todos los grupos terminaron. Se calculó la clasificación y se generó automáticamente la eliminación.'); } }
     if (league.seasonId && updatedMatch.phase === 'regular') { const season = await seasonService.getActiveSeason(league.id); if (season && season.phase === 'regular') { const leagueTeams = await teamService.getTeamsByLeague(league.id); const allLeagueMatches = await getMatchesByLeague(league.id); if (isRegularSeasonComplete(leagueTeams.map((team) => team.id), allLeagueMatches, season.id)) { if (league.format === 'league-playoff') { await seasonService.setPhase(season.id, 'playoff'); await playoffService.generateTop8Playoff(league.id, season.id, actorId); await auditService.log(league.id, actorId, 'regular_season_finished', 'La fase regular terminó y se generó la liguilla Top 8.'); } else if (league.format === 'league-knockout') { await seasonService.setPhase(season.id, 'knockout'); await auditService.log(league.id, actorId, 'regular_season_finished', 'La fase regular terminó. La liga pasó a fase de eliminación.'); } else if (league.format === 'league') { await seasonService.finish(season.id); await auditService.log(league.id, actorId, 'season_finished', 'La fase regular terminó y la temporada fue finalizada.'); } } } }
   }
-  if (!wasFinished && updatedMatch.phase === 'playoff' && updatedMatch.seasonId) { if (league.format === 'group-knockout') { await groupStageService.advanceKnockoutIfReady(league.id, updatedMatch.seasonId, actorId); if (updatedMatch.playoffRound === 'final' && updatedMatch.homeScore !== null && updatedMatch.awayScore !== null && updatedMatch.homeScore !== updatedMatch.awayScore) { const championTeamId = updatedMatch.homeScore > updatedMatch.awayScore ? updatedMatch.homeTeamId : updatedMatch.awayTeamId; await seasonService.finish(updatedMatch.seasonId, championTeamId); await auditService.log(league.id, actorId, 'champion_declared', `Campeón de la temporada: ${championTeamId}.`); } } else await playoffService.advancePlayoffRound(league.id, updatedMatch.seasonId, actorId); }
+  if (updatedMatch.phase === 'playoff' && updatedMatch.seasonId) {
+    // Re-evaluate progression after both first-time score entry and score corrections.
+    if (league.format === 'group-knockout') {
+      await groupStageService.advanceKnockoutIfReady(league.id, updatedMatch.seasonId, actorId);
+      if (updatedMatch.playoffRound === 'final' && updatedMatch.homeScore !== null && updatedMatch.awayScore !== null && updatedMatch.homeScore !== updatedMatch.awayScore) {
+        const championTeamId = updatedMatch.homeScore > updatedMatch.awayScore ? updatedMatch.homeTeamId : updatedMatch.awayTeamId;
+        await seasonService.finish(updatedMatch.seasonId, championTeamId);
+        await auditService.log(league.id, actorId, 'champion_declared', `Campeón de la temporada: ${championTeamId}.`);
+      }
+    } else {
+      await playoffService.advancePlayoffRound(league.id, updatedMatch.seasonId, actorId);
+    }
+  }
   return updatedMatch;
 }
 
@@ -105,7 +116,7 @@ async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Prom
     }
   }
 
-  const { data, error } = await supabase.rpc(input.allowRepeatedMatchup ? 'owner_edit_match_allow_repeat' : 'owner_edit_match', {
+  const { data, error } = await supabase.rpc('owner_edit_match_allow_repeat', {
     p_match_id: input.matchId,
     p_round: input.round,
     p_date: input.date,
@@ -120,7 +131,7 @@ async function ownerEditMatch(input: OwnerEditMatchInput, actorId: string): Prom
         ? null
         : input.mvpPlayerId,
     p_went_to_overtime: input.wentToOvertime,
-    ...(input.allowRepeatedMatchup ? { p_allow_repeated_matchup: true } : {}),
+    p_allow_repeated_matchup: true,
   });
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el partido.');
