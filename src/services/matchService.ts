@@ -42,13 +42,39 @@ async function createMatch(input: CreateMatchInput, actorId: string): Promise<Ma
   if (error) throw error; await auditService.log(input.leagueId, actorId, 'match_created', `Partido J${input.round} creado: ${homeTeam.name} vs ${awayTeam.name}.`); return mapMatch(data);
 }
 
+async function assertNoPlayedDownstreamRound(match: Match): Promise<void> {
+  if (match.phase !== 'playoff' || match.status !== 'finished' || !match.playoffRound) return;
+
+  const nextRound = match.playoffRound === 'quarterfinal'
+    ? 'semifinal'
+    : match.playoffRound === 'semifinal'
+      ? 'final'
+      : null;
+  if (!nextRound) return;
+
+  const matches = await getMatchesByLeague(match.leagueId);
+  const downstreamHasResults = matches.some((candidate) =>
+    candidate.seasonId === match.seasonId &&
+    candidate.phase === 'playoff' &&
+    candidate.playoffRound === nextRound &&
+    (candidate.status === 'finished' || candidate.homeScore !== null || candidate.awayScore !== null),
+  );
+
+  if (downstreamHasResults) {
+    throw new Error(
+      'No se puede corregir esta ronda porque la siguiente ya tiene resultados registrados. La corrección podría invalidar partidos ya disputados.',
+    );
+  }
+}
+
 interface UpdateScoreInput { matchId: string; homeScore: number; awayScore: number; mvpPlayerId?: string | null; wentToOvertime: boolean; isForfeit?: boolean; forfeitWinnerTeamId?: string | null; }
 async function updateScore(input: UpdateScoreInput, actorId: string): Promise<Match> {
   const match = await getMatchById(input.matchId); if (!match) throw new Error('Partido no encontrado.'); const league = await leagueService.getLeagueById(match.leagueId); if (!league) throw new Error('Liga no encontrada.');
   if (league.status === 'paused') throw new Error('La liga está suspendida. No se pueden modificar resultados mientras esté pausada.'); const membership = await memberService.getMemberByUser(match.leagueId, actorId); const isLeagueAdmin = membership?.status === 'active' && (membership.role === 'owner' || membership.role === 'admin'); const isMatchCaptain = membership?.status === 'active' && membership.role === 'captain' && !!membership.teamId && [match.homeTeamId, match.awayTeamId].includes(membership.teamId); if (!isLeagueAdmin && !isMatchCaptain) throw new Error('Solo el propietario, administrador o capitán de uno de los equipos puede registrar resultados.');
   if (!Number.isInteger(input.homeScore) || !Number.isInteger(input.awayScore) || input.homeScore < 0 || input.awayScore < 0) throw new Error('Los resultados deben ser números enteros mayores o iguales a 0.'); if (input.homeScore > 99 || input.awayScore > 99) throw new Error('El resultado no puede superar 99.');
   if (input.mvpPlayerId) { const { playerService } = await import('./playerService'); const mvp = await playerService.getPlayerById(input.mvpPlayerId); if (!mvp || (mvp.teamId !== match.homeTeamId && mvp.teamId !== match.awayTeamId)) throw new Error('El MVP debe pertenecer a uno de los equipos del partido.'); }
-  const wasFinished = match.status === 'finished'; 
+  const wasFinished = match.status === 'finished';
+  if (wasFinished) await assertNoPlayedDownstreamRound(match);
   let data: any;
   let error: any;
   if (input.isForfeit) {
