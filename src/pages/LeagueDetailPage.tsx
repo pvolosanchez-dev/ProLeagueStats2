@@ -213,13 +213,14 @@ export function LeagueDetailPage() {
     ) ?? [];
 
   // The league table only reflects regular-season matches from the selected season.
-  const currentSeasonRegularMatches = matches.filter(
-    (match) => match.phase === 'regular' && match.seasonId === league.seasonId,
+  const standingsPhase = league.format === 'group-knockout' ? 'group' : 'regular';
+  const currentSeasonStandingsMatches = matches.filter(
+    (match) => match.phase === standingsPhase && match.seasonId === league.seasonId,
   );
 
   const standings = calculateStandings(
     teams.map((team) => team.id),
-    currentSeasonRegularMatches,
+    currentSeasonStandingsMatches,
   );
 
   const currentRole: Role | null =
