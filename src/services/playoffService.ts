@@ -487,35 +487,21 @@ export async function advancePlayoffRound(
   await assertCanManagePlayoffs(leagueId, actorId);
 
   const matches = await readMatches();
-
   const quarterfinals = getRoundSeries(matches, leagueId, seasonId, 'quarterfinal');
-  if (quarterfinals.length > 0) {
-    if (!(await areRoundSeriesDecided(quarterfinals))) return [];
-    return generateNextRound(
-      leagueId,
-      seasonId,
-      actorId,
-      'semifinal',
-      'quarterfinal',
-    );
-  }
-
   const semifinals = getRoundSeries(matches, leagueId, seasonId, 'semifinal');
-  if (semifinals.length > 0) {
-    if (!(await areRoundSeriesDecided(semifinals))) return [];
-    return generateNextRound(
-      leagueId,
-      seasonId,
-      actorId,
-      'final',
-      'semifinal',
-    );
+  const finals = getRoundSeries(matches, leagueId, seasonId, 'final');
+
+  if (quarterfinals.length > 0 && !(await areRoundSeriesDecided(quarterfinals))) return [];
+  if (quarterfinals.length > 0 && semifinals.length === 0) {
+    return generateNextRound(leagueId, seasonId, actorId, 'semifinal', 'quarterfinal');
   }
 
-  const finals = getRoundSeries(matches, leagueId, seasonId, 'final');
-  if (finals.length > 0) {
-    if (!(await areRoundSeriesDecided(finals))) return [];
+  if (semifinals.length > 0 && !(await areRoundSeriesDecided(semifinals))) return [];
+  if (semifinals.length > 0 && finals.length === 0) {
+    return generateNextRound(leagueId, seasonId, actorId, 'final', 'semifinal');
+  }
 
+  if (finals.length > 0 && await areRoundSeriesDecided(finals)) {
     const championTeamId = await getSeriesWinner(finals[0]);
     const season = await seasonService.getActiveSeason(leagueId);
     if (season && season.id === seasonId) {
