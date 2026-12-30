@@ -412,11 +412,22 @@ async function generateNextRound(
   if (round === 'semifinal' && uniqueSeries.length !== 4) return [];
   if (round === 'final' && uniqueSeries.length !== 2) return [];
 
-  const winners: string[] = [];
+  const seededWinners: Array<{ teamId: string; seed: number }> = [];
   for (const series of uniqueSeries) {
     if (!series.playoffSeriesId) return [];
-    winners.push(await getSeriesWinner(series.playoffSeriesId));
+    const teamId = await getSeriesWinner(series.playoffSeriesId);
+    const seed = teamId === series.homeTeamId
+      ? series.playoffSeedHome
+      : series.playoffSeedAway;
+    if (seed === null || seed === undefined) {
+      throw new Error('No se pudo recuperar la posición original de un equipo clasificado.');
+    }
+    seededWinners.push({ teamId, seed });
   }
+
+  // Liga MX: los cuatro semifinalistas se reordenan por su posición en la tabla general.
+  seededWinners.sort((a, b) => a.seed - b.seed);
+  const winners = seededWinners.map((winner) => winner.teamId);
 
   const league = await leagueService.getLeagueById(leagueId);
   if (!league) throw new Error('Liga no encontrada.');
@@ -430,10 +441,10 @@ async function generateNextRound(
         leagueId,
         seasonId,
         round,
-        homeTeamId: winners[0],
-        awayTeamId: winners[3],
-        seedHome: null,
-        seedAway: null,
+        homeTeamId: seededWinners[0].teamId,
+        awayTeamId: seededWinners[3].teamId,
+        seedHome: seededWinners[0].seed,
+        seedAway: seededWinners[3].seed,
         seriesIndex: 0,
         playoffFormat: format,
       }),
@@ -441,10 +452,10 @@ async function generateNextRound(
         leagueId,
         seasonId,
         round,
-        homeTeamId: winners[1],
-        awayTeamId: winners[2],
-        seedHome: null,
-        seedAway: null,
+        homeTeamId: seededWinners[1].teamId,
+        awayTeamId: seededWinners[2].teamId,
+        seedHome: seededWinners[1].seed,
+        seedAway: seededWinners[2].seed,
         seriesIndex: 1,
         playoffFormat: format,
       }),
@@ -455,10 +466,10 @@ async function generateNextRound(
         leagueId,
         seasonId,
         round,
-        homeTeamId: winners[0],
-        awayTeamId: winners[1],
-        seedHome: null,
-        seedAway: null,
+        homeTeamId: seededWinners[0].teamId,
+        awayTeamId: seededWinners[1].teamId,
+        seedHome: seededWinners[0].seed,
+        seedAway: seededWinners[1].seed,
         seriesIndex: 0,
         playoffFormat: format,
       }),
@@ -503,10 +514,25 @@ async function syncExistingNextRound(
   const sourceSeriesIds = [...new Set(sourceMatches.map((match) => match.playoffSeriesId as string))];
   if (!sourceSeriesIds.length || !(await areRoundSeriesDecided(sourceSeriesIds))) return;
 
-  const winners = await Promise.all(sourceSeriesIds.map((seriesId) => getSeriesWinner(seriesId)));
-  const expectedPairs: Array<[string, string]> = targetRound === 'semifinal'
-    ? [[winners[0], winners[3]], [winners[1], winners[2]]]
-    : [[winners[0], winners[1]]];
+  const seededWinners = await Promise.all(sourceSeriesIds.map(async (seriesId) => {
+    const source = sourceMatches.find((match) => match.playoffSeriesId === seriesId);
+    if (!source) return null;
+    const teamId = await getSeriesWinner(seriesId);
+    const seed = teamId === source.homeTeamId
+      ? source.playoffSeedHome
+      : source.playoffSeedAway;
+    return seed === null || seed === undefined ? null : { teamId, seed };
+  }));
+  if (seededWinners.some((winner) => winner === null)) return [];
+
+  const orderedWinners = (seededWinners as Array<{ teamId: string; seed: number }>)
+    .sort((a, b) => a.seed - b.seed);
+  const expectedPairs: Array<[string, string, number, number]> = targetRound === 'semifinal'
+    ? [
+        [orderedWinners[0].teamId, orderedWinners[3].teamId, orderedWinners[0].seed, orderedWinners[3].seed],
+        [orderedWinners[1].teamId, orderedWinners[2].teamId, orderedWinners[1].seed, orderedWinners[2].seed],
+      ]
+    : [[orderedWinners[0].teamId, orderedWinners[1].teamId, orderedWinners[0].seed, orderedWinners[1].seed]];
 
   const targetMatches = matches.filter((match) =>
     match.leagueId === leagueId &&
@@ -528,7 +554,7 @@ async function syncExistingNextRound(
       match.status === 'finished' || match.homeScore !== null || match.awayScore !== null
     )) return;
 
-    const [homeTeamId, awayTeamId] = expectedPairs[index];
+    const [homeTeamId, awayTeamId, seedHome, seedAway] = expectedPairs[index];
     const firstLeg = seriesMatches.find((match) => match.playoffLeg === 1);
     const secondLeg = seriesMatches.find((match) => match.playoffLeg === 2);
     if (!firstLeg) return;
@@ -536,6 +562,8 @@ async function syncExistingNextRound(
     const { error: firstError } = await supabase.from('matches').update({
       home_team_id: homeTeamId,
       away_team_id: awayTeamId,
+      playoff_seed_home: seedHome,
+      playoff_seed_away: seedAway,
     }).eq('id', firstLeg.id);
     if (firstError) throw firstError;
 
@@ -543,6 +571,8 @@ async function syncExistingNextRound(
       const { error: secondError } = await supabase.from('matches').update({
         home_team_id: awayTeamId,
         away_team_id: homeTeamId,
+        playoff_seed_home: seedAway,
+        playoff_seed_away: seedHome,
       }).eq('id', secondLeg.id);
       if (secondError) throw secondError;
     }
