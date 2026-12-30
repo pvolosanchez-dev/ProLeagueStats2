@@ -86,7 +86,13 @@ begin
       status = 'finished',
       mvp_player_id = p_mvp_player_id,
       went_to_overtime = coalesce(p_went_to_overtime, false),
-      is_forfeit = false
+      is_forfeit = case
+      when p_home_score is distinct from v_match.home_score
+        or p_away_score is distinct from v_match.away_score
+        or v_new_status is distinct from v_match.status
+      then false
+      else v_match.is_forfeit
+    end
   where id = p_match_id
   returning * into v_match;
 
@@ -165,7 +171,7 @@ begin
     join public.players p on p.id = s.player_id
     where s.match_id = p_match_id;
 
-    if p_home_score is distinct from v_stats_home or p_away_score is distinct from v_stats_away then
+    if p_home_score is distinct from v_stats_home or p_away_score is distinct from v_stats_away or p_mvp_player_id is distinct from v_match.mvp_player_id then
       update public.players p
       set games_played = greatest(0, p.games_played - 1)
       where p.team_id in (v_match.home_team_id, v_match.away_team_id)
