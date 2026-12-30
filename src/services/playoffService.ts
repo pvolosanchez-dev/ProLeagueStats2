@@ -479,6 +479,76 @@ async function generateNextRound(
   return saved;
 }
 
+async function syncExistingNextRound(
+  leagueId: string,
+  seasonId: string,
+  sourceRound: 'quarterfinal' | 'semifinal',
+  targetRound: 'semifinal' | 'final',
+): Promise<void> {
+  const matches = await readMatches();
+  const sourceMatches = matches
+    .filter((match) =>
+      match.leagueId === leagueId &&
+      match.seasonId === seasonId &&
+      match.phase === 'playoff' &&
+      match.playoffRound === sourceRound &&
+      match.playoffLeg === 1 &&
+      Boolean(match.playoffSeriesId),
+    )
+    .sort((a, b) =>
+      (a.playoffSeedHome ?? 99) - (b.playoffSeedHome ?? 99) ||
+      new Date(a.date).getTime() - new Date(b.date).getTime(),
+    );
+
+  const sourceSeriesIds = [...new Set(sourceMatches.map((match) => match.playoffSeriesId as string))];
+  if (!sourceSeriesIds.length || !(await areRoundSeriesDecided(sourceSeriesIds))) return;
+
+  const winners = await Promise.all(sourceSeriesIds.map((seriesId) => getSeriesWinner(seriesId)));
+  const expectedPairs: Array<[string, string]> = targetRound === 'semifinal'
+    ? [[winners[0], winners[3]], [winners[1], winners[2]]]
+    : [[winners[0], winners[1]]];
+
+  const targetMatches = matches.filter((match) =>
+    match.leagueId === leagueId &&
+    match.seasonId === seasonId &&
+    match.phase === 'playoff' &&
+    match.playoffRound === targetRound &&
+    Boolean(match.playoffSeriesId),
+  );
+  const targetRepresentatives = targetMatches
+    .filter((match) => match.playoffLeg === 1)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  if (targetRepresentatives.length !== expectedPairs.length) return;
+
+  for (let index = 0; index < targetRepresentatives.length; index += 1) {
+    const representative = targetRepresentatives[index];
+    const seriesMatches = targetMatches.filter((match) => match.playoffSeriesId === representative.playoffSeriesId);
+    if (seriesMatches.some((match) =>
+      match.status === 'finished' || match.homeScore !== null || match.awayScore !== null
+    )) return;
+
+    const [homeTeamId, awayTeamId] = expectedPairs[index];
+    const firstLeg = seriesMatches.find((match) => match.playoffLeg === 1);
+    const secondLeg = seriesMatches.find((match) => match.playoffLeg === 2);
+    if (!firstLeg) return;
+
+    const { error: firstError } = await supabase.from('matches').update({
+      home_team_id: homeTeamId,
+      away_team_id: awayTeamId,
+    }).eq('id', firstLeg.id);
+    if (firstError) throw firstError;
+
+    if (secondLeg) {
+      const { error: secondError } = await supabase.from('matches').update({
+        home_team_id: awayTeamId,
+        away_team_id: homeTeamId,
+      }).eq('id', secondLeg.id);
+      if (secondError) throw secondError;
+    }
+  }
+}
+
 export async function advancePlayoffRound(
   leagueId: string,
   seasonId: string,
@@ -490,6 +560,14 @@ export async function advancePlayoffRound(
   const quarterfinals = getRoundSeries(matches, 'quarterfinal', leagueId, seasonId);
   const semifinals = getRoundSeries(matches, 'semifinal', leagueId, seasonId);
   const finals = getRoundSeries(matches, 'final', leagueId, seasonId);
+
+  // If an earlier score is corrected before the next round begins, refresh its scheduled pairings.
+  if (quarterfinals.length > 0 && semifinals.length > 0) {
+    await syncExistingNextRound(leagueId, seasonId, 'quarterfinal', 'semifinal');
+  }
+  if (semifinals.length > 0 && finals.length > 0) {
+    await syncExistingNextRound(leagueId, seasonId, 'semifinal', 'final');
+  }
 
   // Advance only when the current round is complete and the next round does not exist.
   if (quarterfinals.length > 0 && semifinals.length === 0) {
