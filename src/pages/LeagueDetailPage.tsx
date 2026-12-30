@@ -212,13 +212,16 @@ export function LeagueDetailPage() {
         match.leagueId === league.id,
     ) ?? [];
 
-  const standings =
-    calculateStandings(
-      teams.map(
-        (team) => team.id,
-      ),
-      matches,
-    );
+  // The league table only reflects regular-season matches from the selected season.
+  const standingsPhase = league.format === 'group-knockout' ? 'group' : 'regular';
+  const currentSeasonStandingsMatches = matches.filter(
+    (match) => match.phase === standingsPhase && match.seasonId === league.seasonId,
+  );
+
+  const standings = calculateStandings(
+    teams.map((team) => team.id),
+    currentSeasonStandingsMatches,
+  );
 
   const currentRole: Role | null =
     membership?.status === 'active'
@@ -945,7 +948,7 @@ export function LeagueDetailPage() {
         <PlayoffTab
           teams={teams}
           standings={standings}
-          matches={matches.filter((match) => !league.seasonId || match.seasonId === league.seasonId)}
+          matches={matches.filter((match) => match.seasonId === league.seasonId)}
           isAdmin={isAdmin && league.status !== 'paused'}
           onEditScore={(match) => setEditingMatch(match)}
         />

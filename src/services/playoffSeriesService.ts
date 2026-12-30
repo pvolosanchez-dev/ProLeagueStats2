@@ -24,7 +24,7 @@ export async function getSeriesResult(
   const firstLeg = matches.find((match) => match.playoffLeg === 1);
   const secondLeg = matches.find((match) => match.playoffLeg === 2);
 
-  if (!firstLeg && matches.length === 1) {
+  if (matches.length === 1) {
     const match = matches[0];
 
     if (
