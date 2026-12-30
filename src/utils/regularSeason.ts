@@ -1,138 +1,52 @@
 import { Match } from '@/types';
 
-function getMatchupKey(
-  teamAId: string,
-  teamBId: string,
-): string {
-  return [teamAId, teamBId]
-    .sort()
-    .join('::');
-}
-
+/** Completion is based on the actual scheduled regular-season fixtures for this season,
+ * not unique team pairings. This supports repeated matchups and multiple games per round.
+ */
 export function isRegularSeasonComplete(
   teamIds: string[],
   matches: Match[],
+  seasonId?: string | null,
 ): boolean {
-  const uniqueTeams = [
-    ...new Set(teamIds),
-  ];
+  const validTeams = new Set(teamIds);
+  if (validTeams.size < 2) return false;
 
-  if (uniqueTeams.length < 2) {
-    return false;
-  }
+  const scheduledFixtures = matches.filter((match) =>
+    match.phase === 'regular' &&
+    (!seasonId || match.seasonId === seasonId) &&
+    validTeams.has(match.homeTeamId) &&
+    validTeams.has(match.awayTeamId) &&
+    match.homeTeamId !== match.awayTeamId
+  );
 
-  const expectedMatchups =
-    new Set<string>();
-
-  for (
-    let i = 0;
-    i < uniqueTeams.length;
-    i++
-  ) {
-    for (
-      let j = i + 1;
-      j < uniqueTeams.length;
-      j++
-    ) {
-      expectedMatchups.add(
-        getMatchupKey(
-          uniqueTeams[i],
-          uniqueTeams[j],
-        ),
-      );
-    }
-  }
-
-  const completedMatchups =
-    new Set<string>();
-
-  matches
-    .filter(
-      (match) =>
-        match.status === 'finished' &&
-        match.homeScore !== null &&
-        match.awayScore !== null &&
-        uniqueTeams.includes(
-          match.homeTeamId,
-        ) &&
-        uniqueTeams.includes(
-          match.awayTeamId,
-        ),
-    )
-    .forEach((match) => {
-      completedMatchups.add(
-        getMatchupKey(
-          match.homeTeamId,
-          match.awayTeamId,
-        ),
-      );
-    });
-
-  return (
-    completedMatchups.size >=
-    expectedMatchups.size
+  return scheduledFixtures.length > 0 && scheduledFixtures.every((match) =>
+    match.status === 'finished' &&
+    match.homeScore !== null &&
+    match.awayScore !== null
   );
 }
 
 export function getRegularSeasonProgress(
   teamIds: string[],
   matches: Match[],
-): {
-  completed: boolean;
-  completedMatchups: number;
-  totalMatchups: number;
-  remainingMatchups: number;
-} {
-  const uniqueTeams = [
-    ...new Set(teamIds),
-  ];
-
-  const totalMatchups =
-    uniqueTeams.length >= 2
-      ? (uniqueTeams.length *
-          (uniqueTeams.length - 1)) /
-        2
-      : 0;
-
-  const completedMatchups =
-    new Set<string>();
-
-  matches
-    .filter(
-      (match) =>
-        match.status === 'finished' &&
-        match.homeScore !== null &&
-        match.awayScore !== null &&
-        uniqueTeams.includes(
-          match.homeTeamId,
-        ) &&
-        uniqueTeams.includes(
-          match.awayTeamId,
-        ),
-    )
-    .forEach((match) => {
-      completedMatchups.add(
-        getMatchupKey(
-          match.homeTeamId,
-          match.awayTeamId,
-        ),
-      );
-    });
-
-  const completed =
-    totalMatchups > 0 &&
-    completedMatchups.size >=
-      totalMatchups;
-
+  seasonId?: string | null,
+): { completed: boolean; completedMatchups: number; totalMatchups: number; remainingMatchups: number } {
+  const validTeams = new Set(teamIds);
+  const scheduledFixtures = matches.filter((match) =>
+    match.phase === 'regular' &&
+    (!seasonId || match.seasonId === seasonId) &&
+    validTeams.has(match.homeTeamId) &&
+    validTeams.has(match.awayTeamId) &&
+    match.homeTeamId !== match.awayTeamId
+  );
+  const completedMatchups = scheduledFixtures.filter((match) =>
+    match.status === 'finished' && match.homeScore !== null && match.awayScore !== null
+  ).length;
+  const totalMatchups = scheduledFixtures.length;
   return {
-    completed,
-    completedMatchups:
-      completedMatchups.size,
+    completed: totalMatchups > 0 && completedMatchups === totalMatchups,
+    completedMatchups,
     totalMatchups,
-    remainingMatchups: Math.max(
-      0,
-      totalMatchups -
-        completedMatchups.size,
-    ),
+    remainingMatchups: Math.max(0, totalMatchups - completedMatchups),
   };
 }
