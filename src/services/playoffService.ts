@@ -368,6 +368,138 @@ export async function generateTop8Playoff(
   return saved;
 }
 
+export async function generatePlayIn(
+  leagueId: string,
+  seasonId: string,
+  actorId: string,
+): Promise<Match[]> {
+  await assertCanManagePlayoffs(leagueId, actorId);
+  const matches = await readMatches();
+  const existingPlayIn = matches.filter((match) =>
+    match.leagueId === leagueId && match.seasonId === seasonId &&
+    match.phase === 'playoff' && match.playoffRound === 'play-in'
+  );
+  if (existingPlayIn.length) return existingPlayIn;
+  if (matches.some((match) => match.leagueId === leagueId && match.seasonId === seasonId && match.phase === 'playoff')) {
+    throw new Error('La liguilla de esta temporada ya fue generada.');
+  }
+
+  const season = await seasonService.getActiveSeason(leagueId);
+  if (!season || season.id !== seasonId || season.phase !== 'playoff') {
+    throw new Error('La fase regular debe haber terminado para generar el Play-In.');
+  }
+  const league = await leagueService.getLeagueById(leagueId);
+  if (!league || league.format !== 'league-playoff') {
+    throw new Error('Esta liga no utiliza el formato Liga + Liguilla.');
+  }
+  const standings = await getLeagueStandings(leagueId, seasonId, matches);
+  if (standings.length < 10) {
+    throw new Error('Se necesitan al menos 10 equipos para disputar el Play-In.');
+  }
+  const newMatches: Match[] = [];
+  [[7, 8], [9, 10]].forEach(([homeSeed, awaySeed], index) => {
+    const home = standings[homeSeed - 1];
+    const away = standings[awaySeed - 1];
+    if (!home || !away) throw new Error('No se pudieron determinar los equipos del Play-In.');
+    newMatches.push(...createSeriesMatches({
+      leagueId, seasonId, round: 'play-in',
+      homeTeamId: home.teamId, awayTeamId: away.teamId,
+      seedHome: homeSeed, seedAway: awaySeed,
+      seriesIndex: index, playoffFormat: 'home-and-away',
+    }));
+  });
+  const saved = await insertMatches(newMatches);
+  await auditService.log(leagueId, actorId, 'play_in_generated',
+    'Play-In generado a ida y vuelta: 7.º vs 8.º y 9.º vs 10.º.');
+  return saved;
+}
+
+async function advancePlayInRound(
+  leagueId: string,
+  seasonId: string,
+  actorId: string,
+): Promise<Match[]> {
+  const matches = await readMatches();
+  const playInMatches = matches.filter((match) =>
+    match.leagueId === leagueId && match.seasonId === seasonId &&
+    match.phase === 'playoff' && match.playoffRound === 'play-in'
+  );
+  if (!playInMatches.length) return [];
+
+  const firstLegs = playInMatches.filter((match) => match.playoffLeg === 1);
+  const firstSeries = firstLegs.find((match) => match.playoffSeedHome === 7);
+  const secondSeries = firstLegs.find((match) => match.playoffSeedHome === 9);
+  if (!firstSeries || !secondSeries) return [];
+
+  const firstResult = await playoffSeriesService.getSeriesResult(firstSeries.playoffSeriesId!);
+  const secondResult = await playoffSeriesService.getSeriesResult(secondSeries.playoffSeriesId!);
+
+  const thirdSeries = firstLegs.find((match) =>
+    match.playoffSeedHome !== 7 && match.playoffSeedHome !== 9 &&
+    match.playoffSeriesId !== firstSeries.playoffSeriesId &&
+    match.playoffSeriesId !== secondSeries.playoffSeriesId
+  );
+
+  if (firstResult.decided && secondResult.decided && !thirdSeries) {
+    const firstLoserSeed = firstResult.loserTeamId === firstSeries.homeTeamId
+      ? firstSeries.playoffSeedHome! : firstSeries.playoffSeedAway!;
+    const secondWinnerSeed = secondResult.winnerTeamId === secondSeries.homeTeamId
+      ? secondSeries.playoffSeedHome! : secondSeries.playoffSeedAway!;
+    const generated = createSeriesMatches({
+      leagueId, seasonId, round: 'play-in',
+      homeTeamId: firstResult.loserTeamId!,
+      awayTeamId: secondResult.winnerTeamId!,
+      seedHome: firstLoserSeed, seedAway: secondWinnerSeed,
+      seriesIndex: 2, playoffFormat: 'home-and-away',
+    });
+    const saved = await insertMatches(generated);
+    await auditService.log(leagueId, actorId, 'play_in_final_generated',
+      'Se generó el último enfrentamiento del Play-In a ida y vuelta.');
+    return saved;
+  }
+
+  if (!thirdSeries) return [];
+  const thirdResult = await playoffSeriesService.getSeriesResult(thirdSeries.playoffSeriesId!);
+  if (!thirdResult.decided) return [];
+
+  const existingQuarterfinals = matches.filter((match) =>
+    match.leagueId === leagueId && match.seasonId === seasonId &&
+    match.phase === 'playoff' && match.playoffRound === 'quarterfinal'
+  );
+  if (existingQuarterfinals.length) return [];
+
+  const standings = await getLeagueStandings(leagueId, seasonId, matches);
+  const firstWinnerSeed = firstResult.winnerTeamId === firstSeries.homeTeamId
+    ? firstSeries.playoffSeedHome! : firstSeries.playoffSeedAway!;
+  const lastWinnerSeed = thirdResult.winnerTeamId === thirdSeries.homeTeamId
+    ? thirdSeries.playoffSeedHome! : thirdSeries.playoffSeedAway!;
+  const qualified = new Map<number, string>();
+  standings.slice(0, 6).forEach((standing, index) => qualified.set(index + 1, standing.teamId));
+  qualified.set(firstWinnerSeed, firstResult.winnerTeamId!);
+  qualified.set(lastWinnerSeed, thirdResult.winnerTeamId!);
+
+  const pairings: Array<[number, number]> = [
+    [1, lastWinnerSeed], [2, firstWinnerSeed], [3, 6], [4, 5],
+  ];
+  const league = await leagueService.getLeagueById(leagueId);
+  if (!league) throw new Error('Liga no encontrada.');
+  const generated: Match[] = [];
+  pairings.forEach(([seedHome, seedAway], index) => {
+    const homeTeamId = qualified.get(seedHome);
+    const awayTeamId = qualified.get(seedAway);
+    if (!homeTeamId || !awayTeamId) throw new Error('No se pudieron construir los cuartos de final.');
+    generated.push(...createSeriesMatches({
+      leagueId, seasonId, round: 'quarterfinal',
+      homeTeamId, awayTeamId, seedHome, seedAway,
+      seriesIndex: index, playoffFormat: league.playoffFormat.quarterfinal,
+    }));
+  });
+  const saved = await insertMatches(generated);
+  await auditService.log(leagueId, actorId, 'playoff_generated',
+    'Cuartos generados tras el Play-In: 1.º vs ganador C, 2.º vs ganador A, 3.º vs 6.º y 4.º vs 5.º.');
+  return saved;
+}
+
 async function generateNextRound(
   leagueId: string,
   seasonId: string,
@@ -585,6 +717,7 @@ export async function advancePlayoffRound(
   actorId: string,
 ): Promise<Match[]> {
   await assertCanManagePlayoffs(leagueId, actorId);
+  await advancePlayInRound(leagueId, seasonId, actorId);
 
   const matches = await readMatches();
   const quarterfinals = getRoundSeries(matches, 'quarterfinal', leagueId, seasonId);
@@ -632,5 +765,6 @@ export async function advancePlayoffRound(
 
 export const playoffService = {
   generateTop8Playoff,
+  generatePlayIn,
   advancePlayoffRound,
 };
