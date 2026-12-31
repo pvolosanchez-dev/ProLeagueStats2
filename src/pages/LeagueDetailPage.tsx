@@ -22,6 +22,7 @@ import {
   joinRequestService,
   playerService,
   matchPlayerStatsService,
+  playoffService,
 } from '@/services';
 import {
   LoadingState,
@@ -621,6 +622,16 @@ export function LeagueDetailPage() {
    * ==========================================
    */
 
+  const handleGeneratePlayIn = async () => {
+    if (!user || !league.seasonId) return;
+    try {
+      await playoffService.generatePlayIn(league.id, league.seasonId, user.id);
+      window.location.reload();
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'No se pudo generar el Play-In.');
+    }
+  };
+
   const handleJoinLeague =
     async () => {
       if (!user) {
@@ -951,6 +962,7 @@ export function LeagueDetailPage() {
           matches={matches.filter((match) => match.seasonId === league.seasonId)}
           isAdmin={isAdmin && league.status !== 'paused'}
           onEditScore={(match) => setEditingMatch(match)}
+          onGeneratePlayIn={handleGeneratePlayIn}
         />
       )}
 
