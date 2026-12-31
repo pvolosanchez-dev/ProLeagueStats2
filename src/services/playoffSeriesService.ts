@@ -114,7 +114,40 @@ export async function getSeriesResult(
     };
   }
 
-  if (!secondLeg.wentToOvertime) {
+  if (firstLeg.playoffRound !== 'play-in') {
+    // Las demás rondas conservan su regla anterior: desempate mediante
+    // tiempo extra registrado en la vuelta.
+    if (!secondLeg.wentToOvertime || secondLeg.homeScore === secondLeg.awayScore) {
+      return {
+        decided: false,
+        winnerTeamId: null,
+        loserTeamId: null,
+        aggregateHomeGoals: teamAGoals,
+        aggregateAwayGoals: teamBGoals,
+        wentToOvertime: secondLeg.wentToOvertime,
+      };
+    }
+
+    const winnerTeamId =
+      secondLeg.homeScore > secondLeg.awayScore
+        ? secondLeg.homeTeamId
+        : secondLeg.awayTeamId;
+    return {
+      decided: true,
+      winnerTeamId,
+      loserTeamId: winnerTeamId === secondLeg.homeTeamId
+        ? secondLeg.awayTeamId
+        : secondLeg.homeTeamId,
+      aggregateHomeGoals: teamAGoals,
+      aggregateAwayGoals: teamBGoals,
+      wentToOvertime: true,
+    };
+  }
+
+  // Play-In: en empate global avanza quien terminó mejor en la tabla general.
+  const seedA = firstLeg.playoffSeedHome;
+  const seedB = firstLeg.playoffSeedAway;
+  if (seedA === null || seedA === undefined || seedB === null || seedB === undefined) {
     return {
       decided: false,
       winnerTeamId: null,
@@ -125,34 +158,14 @@ export async function getSeriesResult(
     };
   }
 
-  if (secondLeg.homeScore === secondLeg.awayScore) {
-    return {
-      decided: false,
-      winnerTeamId: null,
-      loserTeamId: null,
-      aggregateHomeGoals: teamAGoals,
-      aggregateAwayGoals: teamBGoals,
-      wentToOvertime: true,
-    };
-  }
-
-  const winnerTeamId =
-    secondLeg.homeScore > secondLeg.awayScore
-      ? secondLeg.homeTeamId
-      : secondLeg.awayTeamId;
-
-  const loserTeamId =
-    winnerTeamId === secondLeg.homeTeamId
-      ? secondLeg.awayTeamId
-      : secondLeg.homeTeamId;
-
+  const winnerTeamId = seedA < seedB ? teamA : teamB;
   return {
     decided: true,
     winnerTeamId,
-    loserTeamId,
+    loserTeamId: winnerTeamId === teamA ? teamB : teamA,
     aggregateHomeGoals: teamAGoals,
     aggregateAwayGoals: teamBGoals,
-    wentToOvertime: true,
+    wentToOvertime: false,
   };
 }
 

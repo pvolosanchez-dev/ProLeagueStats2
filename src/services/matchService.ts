@@ -13,7 +13,7 @@ function mapMatch(row: any): Match { return { id: row.id, leagueId: row.league_i
 async function getMatches(): Promise<Match[]> { const { data, error } = await supabase.from('matches').select('*').order('round', { ascending: true }).order('date', { ascending: true }); if (error) throw error; return (data ?? []).map(mapMatch); }
 async function getPublicMatches(): Promise<Match[]> {
   const { data, error } = await supabase.from('matches')
-    .select('id,league_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away,is_forfeit')
+     .select('id,league_id,season_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away,is_forfeit')
     .order('round', { ascending: true }).order('date', { ascending: true });
   if (error) throw error;
   return (data ?? []).map(mapMatch);
@@ -21,7 +21,7 @@ async function getPublicMatches(): Promise<Match[]> {
 
 async function getPublicMatchesByLeague(leagueId: string): Promise<Match[]> {
   const { data, error } = await supabase.from('matches')
-    .select('id,league_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away,is_forfeit')
+    .select('id,league_id,season_id,round,date,venue,home_team_id,away_team_id,home_score,away_score,status,went_to_overtime,phase,playoff_round,playoff_series_id,playoff_leg,playoff_seed_home,playoff_seed_away,is_forfeit')
     .eq('league_id', leagueId).order('round', { ascending: true }).order('date', { ascending: true });
   if (error) throw error;
   return (data ?? []).map(mapMatch);
@@ -45,6 +45,26 @@ async function createMatch(input: CreateMatchInput, actorId: string): Promise<Ma
 async function assertNoPlayedDownstreamRound(match: Match): Promise<void> {
   if (match.phase !== 'playoff' || match.status !== 'finished' || !match.playoffRound) return;
 
+  const matches = await getMatchesByLeague(match.leagueId);
+  if (match.playoffRound === 'play-in') {
+    const downstreamPlayInExists = matches.some((candidate) =>
+      candidate.seasonId === match.seasonId &&
+      candidate.phase === 'playoff' &&
+      candidate.playoffRound === 'play-in' &&
+      candidate.playoffSeriesId?.startsWith('play-in-3-') &&
+      candidate.playoffSeriesId !== match.playoffSeriesId,
+    );
+    const quarterfinalsExist = matches.some((candidate) =>
+      candidate.seasonId === match.seasonId &&
+      candidate.phase === 'playoff' &&
+      candidate.playoffRound === 'quarterfinal',
+    );
+    if (downstreamPlayInExists || quarterfinalsExist) {
+      throw new Error('No se puede corregir esta serie porque la siguiente fase del Play-In o los cuartos ya fueron generados.');
+    }
+    return;
+  }
+
   const nextRound = match.playoffRound === 'quarterfinal'
     ? 'semifinal'
     : match.playoffRound === 'semifinal'
@@ -52,7 +72,6 @@ async function assertNoPlayedDownstreamRound(match: Match): Promise<void> {
       : null;
   if (!nextRound) return;
 
-  const matches = await getMatchesByLeague(match.leagueId);
   const downstreamHasResults = matches.some((candidate) =>
     candidate.seasonId === match.seasonId &&
     candidate.phase === 'playoff' &&
@@ -92,7 +111,7 @@ async function updateScore(input: UpdateScoreInput, actorId: string): Promise<Ma
   if (!wasFinished) {
     await auditService.log(match.leagueId, actorId, input.isForfeit ? 'match_forfeit_registered' : 'match_registered', input.isForfeit ? 'Partido resuelto por default (DF), marcador administrativo 3-0.' : `Resultado registrado: ${input.homeScore}-${input.awayScore}.`);
     if (updatedMatch.phase === 'group' && updatedMatch.seasonId) { const complete = await groupStageService.groupStageComplete(updatedMatch.seasonId); if (complete) { await seasonService.setPhase(updatedMatch.seasonId, 'playoff'); await groupStageService.generateKnockout(match.leagueId, updatedMatch.seasonId, actorId); await auditService.log(match.leagueId, actorId, 'group_stage_finished', 'Todos los grupos terminaron. Se calculó la clasificación y se generó automáticamente la eliminación.'); } }
-    if (league.seasonId && updatedMatch.phase === 'regular') { const season = await seasonService.getActiveSeason(league.id); if (season && season.phase === 'regular') { const leagueTeams = await teamService.getTeamsByLeague(league.id); const allLeagueMatches = await getMatchesByLeague(league.id); if (isRegularSeasonComplete(leagueTeams.map((team) => team.id), allLeagueMatches, season.id)) { if (league.format === 'league-playoff') { await seasonService.setPhase(season.id, 'playoff'); await playoffService.generateTop8Playoff(league.id, season.id, actorId); await auditService.log(league.id, actorId, 'regular_season_finished', 'La fase regular terminó y se generó la liguilla Top 8.'); } else if (league.format === 'league-knockout') { await seasonService.setPhase(season.id, 'knockout'); await auditService.log(league.id, actorId, 'regular_season_finished', 'La fase regular terminó. La liga pasó a fase de eliminación.'); } else if (league.format === 'league') { await seasonService.finish(season.id); await auditService.log(league.id, actorId, 'season_finished', 'La fase regular terminó y la temporada fue finalizada.'); } } } }
+    if (league.seasonId && updatedMatch.phase === 'regular') { const season = await seasonService.getActiveSeason(league.id); if (season && season.phase === 'regular') { const leagueTeams = await teamService.getTeamsByLeague(league.id); const allLeagueMatches = await getMatchesByLeague(league.id); if (isRegularSeasonComplete(leagueTeams.map((team) => team.id), allLeagueMatches, season.id)) { if (league.format === 'league-playoff') { await seasonService.setPhase(season.id, 'playoff'); await auditService.log(league.id, actorId, 'regular_season_finished', 'La fase regular terminó. El administrador puede generar manualmente el Play-In desde la pestaña Liguilla.'); } else if (league.format === 'league-knockout') { await seasonService.setPhase(season.id, 'knockout'); await auditService.log(league.id, actorId, 'regular_season_finished', 'La fase regular terminó. La liga pasó a fase de eliminación.'); } else if (league.format === 'league') { await seasonService.finish(season.id); await auditService.log(league.id, actorId, 'season_finished', 'La fase regular terminó y la temporada fue finalizada.'); } } } }
   }
   if (updatedMatch.phase === 'playoff' && updatedMatch.seasonId) {
     // Re-evaluate progression after both first-time score entry and score corrections.

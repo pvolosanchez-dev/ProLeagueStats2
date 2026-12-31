@@ -9,6 +9,7 @@ export type MatchPhase =
   | 'knockout';
 
 export type PlayoffRound =
+  | 'play-in'
   | 'quarterfinal'
   | 'semifinal'
   | 'final';
