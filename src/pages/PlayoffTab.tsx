@@ -47,8 +47,6 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, on
     );
   };
 
-  const provisionalPairs = [[0, 7], [1, 6], [2, 5], [3, 4]] as const;
-
   const renderSeries = (seriesId: string, roundMatches: Match[]) => {
     const legs = roundMatches
       .filter((match) => match.playoffSeriesId === seriesId)
@@ -176,27 +174,22 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, on
             ) : null}
 
             </div>
-            {top8.length < 8 ? (
-              <p className="rounded-xl border border-dashed border-white/10 bg-white/[.02] p-5 text-sm text-slate-400">Se necesitan al menos ocho equipos para mostrar los cruces.</p>
+            {standings.length < 10 ? (
+              <p className="rounded-xl border border-dashed border-white/10 bg-white/[.02] p-5 text-sm text-slate-400">Se necesitan al menos diez equipos para disputar el Play-In.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {provisionalPairs.map(([a, b], index) => (
-                  <div key={index} className="rounded-2xl border border-white/[.08] bg-[#0b1420] p-4 transition-colors hover:border-blue-400/25">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-[9px] font-extrabold uppercase tracking-[.18em] text-blue-300">Cuartos · Cruce {index + 1}</span>
-                      <span className="text-[9px] font-bold text-slate-600">PROVISIONAL</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1">{renderTeam(top8[a].teamId, true)}</div>
-                      <span className="text-[10px] font-black text-slate-600">VS</span>
-                      <div className="min-w-0 flex-1">{renderTeam(top8[b].teamId, true)}</div>
-                    </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {standings.slice(0, 10).map((standing, index) => (
+                  <div key={standing.teamId} className="flex items-center justify-between gap-3 rounded-xl border border-white/[.08] bg-[#0b1420] px-4 py-3">
+                    <div className="min-w-0 flex-1">{renderTeam(standing.teamId, true)}</div>
+                    <span className={`shrink-0 rounded-md px-2 py-1 text-[9px] font-extrabold uppercase tracking-wider ${index < 6 ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'}`}>
+                      {index < 6 ? 'Cuartos directos' : 'Play-In'}
+                    </span>
                   </div>
                 ))}
               </div>
             )}
             <p className="mt-5 rounded-xl bg-blue-400/[.06] px-4 py-3 text-xs leading-relaxed text-slate-400">
-              Los cruces se actualizan con la tabla general. Los resultados de Liguilla se habilitan cuando termina toda la fase regular.
+              Los seis primeros avanzan directamente a cuartos. Los puestos 7.º al 10.º disputan el Play-In cuando termina la fase regular.
             </p>
           </div>
         ) : (
