@@ -114,8 +114,37 @@ export async function getSeriesResult(
     };
   }
 
-  // Liga MX: si el global termina empatado, avanza quien quedó mejor
-  // posicionado en la tabla general (el número de seed más bajo).
+  if (firstLeg.playoffRound !== 'play-in') {
+    // Las demás rondas conservan su regla anterior: desempate mediante
+    // tiempo extra registrado en la vuelta.
+    if (!secondLeg.wentToOvertime || secondLeg.homeScore === secondLeg.awayScore) {
+      return {
+        decided: false,
+        winnerTeamId: null,
+        loserTeamId: null,
+        aggregateHomeGoals: teamAGoals,
+        aggregateAwayGoals: teamBGoals,
+        wentToOvertime: secondLeg.wentToOvertime,
+      };
+    }
+
+    const winnerTeamId =
+      secondLeg.homeScore > secondLeg.awayScore
+        ? secondLeg.homeTeamId
+        : secondLeg.awayTeamId;
+    return {
+      decided: true,
+      winnerTeamId,
+      loserTeamId: winnerTeamId === secondLeg.homeTeamId
+        ? secondLeg.awayTeamId
+        : secondLeg.homeTeamId,
+      aggregateHomeGoals: teamAGoals,
+      aggregateAwayGoals: teamBGoals,
+      wentToOvertime: true,
+    };
+  }
+
+  // Play-In: en empate global avanza quien terminó mejor en la tabla general.
   const seedA = firstLeg.playoffSeedHome;
   const seedB = firstLeg.playoffSeedAway;
   if (seedA === null || seedA === undefined || seedB === null || seedB === undefined) {
