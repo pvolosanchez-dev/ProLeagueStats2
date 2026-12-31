@@ -640,7 +640,6 @@ export function LeagueDetailPage() {
       setLeagueActionLoading(true);
       const nextPhase = league.format === 'league-playoff' ? 'playoff' : 'knockout';
       await seasonService.setPhase(activeSeason.id, nextPhase);
-      await matchPlayerStatsService.log?.(league.id, user.id, 'regular_season_finished', 'La fase regular fue cerrada manualmente por administración.');
       window.location.reload();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'No se pudo terminar la fase regular.');
