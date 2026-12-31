@@ -73,7 +73,7 @@ export function PublicLeaguePage() {
                 <p className="mt-1 text-sm text-slate-400">Series a ida y vuelta. Si el global termina empatado, avanza el equipo mejor ubicado en la tabla general.</p>
               </div>
               {['play-in', 'quarterfinal', 'semifinal', 'final'].map((roundKey) => {
-                const roundMatches = (matches ?? []).filter((match) => match.phase === 'playoff' && match.playoffRound === roundKey);
+                const roundMatches = (matches ?? []).filter((match) => match.phase === 'playoff' && match.seasonId === league?.seasonId && match.playoffRound === roundKey);
                 const seriesIds = [...new Set(roundMatches.map((match) => match.playoffSeriesId).filter(Boolean))] as string[];
                 if (!seriesIds.length) return null;
                 const title = roundKey === 'play-in' ? 'Play-In' : roundKey === 'quarterfinal' ? 'Cuartos de final' : roundKey === 'semifinal' ? 'Semifinales' : 'Gran final';
