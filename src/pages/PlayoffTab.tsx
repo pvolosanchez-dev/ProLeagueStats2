@@ -165,7 +165,7 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, on
                 <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-blue-300">Tabla general</p>
                 <h3 className="mt-1 text-lg font-extrabold text-white">Camino a cuartos</h3>
               </div>
-              <span className="rounded-lg border border-white/10 bg-white/[.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 8 actual</span>
+              <span className="rounded-lg border border-white/10 bg-white/[.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 10 actual</span>
             {isAdmin && regularComplete && standings.length >= 10 && playInMatches.length === 0 && officialPlayoffMatches.length === 0 ? (
               <button type="button" onClick={onGeneratePlayIn} className="rounded-xl border border-amber-300/30 bg-amber-400/10 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-amber-200 transition hover:bg-amber-400/20">
                 Generar Play-In
