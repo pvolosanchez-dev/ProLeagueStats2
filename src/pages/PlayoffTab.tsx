@@ -18,7 +18,6 @@ const rounds = [
 
 export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, onGeneratePlayIn, seasonId }: PlayoffTabProps) {
   const teamById = new Map(teams.map((team) => [team.id, team]));
-  const top8 = standings.slice(0, 8);
   const playoffMatches = matches.filter((match) => match.phase === 'playoff' && match.seasonId === seasonId);
   const playInMatches = playoffMatches.filter((match) => match.playoffRound === 'play-in');
   const officialPlayoffMatches = playoffMatches.filter((match) => match.playoffRound !== 'play-in');
