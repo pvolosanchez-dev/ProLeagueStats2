@@ -23,6 +23,7 @@ import {
   playerService,
   matchPlayerStatsService,
   playoffService,
+  seasonService,
 } from '@/services';
 import {
   LoadingState,
@@ -105,6 +106,14 @@ export function LeagueDetailPage() {
   );
 
   const {
+    data: activeSeason,
+    loading: activeSeasonLoading,
+  } = useAsync(
+    () => leagueId ? seasonService.getActiveSeason(leagueId) : Promise.resolve(null),
+    [leagueId],
+  );
+
+  const {
     data: allTeams,
     loading: teamsLoading,
   } = useAsync(
@@ -179,6 +188,7 @@ export function LeagueDetailPage() {
 
   if (
     leagueLoading ||
+    activeSeasonLoading ||
     teamsLoading ||
     matchesLoading ||
     membershipLoading ||
@@ -622,6 +632,22 @@ export function LeagueDetailPage() {
    * ==========================================
    */
 
+  const handleEndRegularSeason = async () => {
+    if (!user || !isAdmin || !activeSeason || activeSeason.phase !== 'regular') return;
+    const confirmed = window.confirm('¿Dar por terminada la fase regular aunque queden partidos pendientes? Los resultados faltantes no se registrarán y la tabla conservará los puntos actuales.');
+    if (!confirmed) return;
+    try {
+      setLeagueActionLoading(true);
+      const nextPhase = league.format === 'league-playoff' ? 'playoff' : 'knockout';
+      await seasonService.setPhase(activeSeason.id, nextPhase);
+      window.location.reload();
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'No se pudo terminar la fase regular.');
+    } finally {
+      setLeagueActionLoading(false);
+    }
+  };
+
   const handleGeneratePlayIn = async () => {
     if (!user || !league.seasonId) return;
     try {
@@ -964,6 +990,7 @@ export function LeagueDetailPage() {
           onEditScore={(match) => setEditingMatch(match)}
           onGeneratePlayIn={handleGeneratePlayIn}
           seasonId={league.seasonId}
+          regularPhaseClosed={!!activeSeason && activeSeason.phase !== 'regular'}
         />
       )}
 
@@ -1228,6 +1255,27 @@ export function LeagueDetailPage() {
             </div>
 
             <div className="space-y-4 p-6">
+              {(league.format === 'league-playoff' || league.format === 'league-knockout') && activeSeason && (
+                <div className="rounded-xl border border-amber-300/20 bg-amber-400/[.06] p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-neutral-900">Fase regular</p>
+                      <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                        {activeSeason.phase === 'regular'
+                          ? 'Puedes cerrar la fase regular manualmente aunque queden partidos pendientes. Los marcadores faltantes no se inventarán y la tabla conservará los resultados registrados.'
+                          : 'La fase regular ya está cerrada. La competición puede continuar con la fase siguiente.'}
+                      </p>
+                    </div>
+                    {activeSeason.phase === 'regular' ? (
+                      <button type="button" onClick={handleEndRegularSeason} disabled={leagueActionLoading || league.status === 'paused'} className="shrink-0 rounded-xl border border-amber-300/30 bg-amber-400/15 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-amber-800 transition hover:bg-amber-400/25 disabled:opacity-50">
+                        {leagueActionLoading ? 'Procesando...' : 'Terminar fase regular'}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700">Fase regular terminada</span>
+                    )}
+                  </div>
+                </div>
+              )}
               {/* Rol */}
               <div className="rounded-lg border border-white/10 p-4">
                 <p className="text-sm font-semibold text-neutral-900">
