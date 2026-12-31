@@ -435,9 +435,7 @@ async function advancePlayInRound(
   const secondResult = await playoffSeriesService.getSeriesResult(secondSeries.playoffSeriesId!);
 
   const thirdSeries = firstLegs.find((match) =>
-    match.playoffSeedHome !== 7 && match.playoffSeedHome !== 9 &&
-    match.playoffSeriesId !== firstSeries.playoffSeriesId &&
-    match.playoffSeriesId !== secondSeries.playoffSeriesId
+    match.playoffSeriesId?.startsWith('play-in-3-')
   );
 
   if (firstResult.decided && secondResult.decided && !thirdSeries) {
