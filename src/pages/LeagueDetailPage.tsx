@@ -654,7 +654,12 @@ export function LeagueDetailPage() {
       await playoffService.generatePlayIn(league.id, league.seasonId, user.id);
       window.location.reload();
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'No se pudo generar el Play-In.');
+      console.error('Error al generar el Play-In:', err);
+      const error = err as { message?: string; details?: string; hint?: string; code?: string };
+      const details = [error?.message, error?.details, error?.hint, error?.code]
+        .filter((value): value is string => Boolean(value))
+        .join('\n');
+      window.alert(details || 'No se pudo generar el Play-In. Revisa la consola para ver el error técnico.');
     }
   };
 
