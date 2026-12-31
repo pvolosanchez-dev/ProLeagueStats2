@@ -7,7 +7,7 @@ import { LoadingState, ErrorState, StandingsTable, TeamBadge } from '@/component
 import { PublicLayout } from '@/layouts';
 import { calculateStandings } from '@/utils/standings';
 
-type PublicTab = 'overview' | 'standings' | 'matches' | 'teams' | 'players' | 'awards';
+type PublicTab = 'overview' | 'standings' | 'matches' | 'playoff' | 'teams' | 'players' | 'awards';
 
 export function PublicLeaguePage() {
   const { leagueId } = useParams<{ leagueId: string }>();
@@ -27,6 +27,7 @@ export function PublicLeaguePage() {
     { id: 'overview', label: 'Resumen', icon: BarChart3 },
     { id: 'standings', label: 'Clasificación', icon: Trophy },
     { id: 'matches', label: 'Jornadas', icon: CalendarDays },
+    ...(league?.format === 'league-playoff' ? [{ id: 'playoff' as const, label: 'Liguilla', icon: Trophy }] : []),
     { id: 'teams', label: 'Equipos', icon: Shield },
     { id: 'players', label: 'Estadísticas', icon: Award },
     { id: 'awards', label: 'Premios', icon: Award },
@@ -63,6 +64,40 @@ export function PublicLeaguePage() {
             </div>}
             {tab === 'standings' && <section className="mt-6 overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]"><div className="border-b border-white/10 px-5 py-4"><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Temporada</p><h2 className="mt-1 text-lg font-bold">Tabla de posiciones completa</h2></div>{standings.length ? <StandingsTable standings={standings} teams={teams ?? []}/> : <p className="p-8 text-center text-sm text-slate-400">Todavía no hay resultados para calcular la clasificación.</p>}</section>}
             {tab === 'matches' && <section className="mt-6 space-y-5">{Array.from(new Set((matches ?? []).map((match) => match.round))).sort((a,b)=>a-b).map((round) => <div key={round} className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]"><div className="border-b border-white/10 px-5 py-3"><h2 className="font-bold">Jornada {round}</h2></div><div className="grid gap-3 p-4 md:grid-cols-2">{(matches ?? []).filter((match)=>match.round===round).map((match)=><MatchRow key={match.id} match={match} teamMap={teamMap}/>)}</div></div>)}{!matches?.length && <p className="rounded-xl border border-white/10 bg-[#131c27] p-8 text-center text-sm text-slate-400">No hay jornadas registradas.</p>}</section>}
+
+            {tab === 'playoff' && <section className="mt-6 space-y-5">
+              <div className="rounded-2xl border border-amber-300/15 bg-[#111b29] p-5">
+                <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Clasificación · Repechaje</p>
+                <h2 className="mt-1 text-xl font-black">Play-In</h2>
+                <p className="mt-1 text-sm text-slate-400">Series a ida y vuelta. Si el global termina empatado, avanza el equipo mejor ubicado en la tabla general.</p>
+              </div>
+              {['play-in', 'quarterfinal', 'semifinal', 'final'].map((roundKey) => {
+                const roundMatches = (matches ?? []).filter((match) => match.phase === 'playoff' && match.playoffRound === roundKey);
+                const seriesIds = [...new Set(roundMatches.map((match) => match.playoffSeriesId).filter(Boolean))] as string[];
+                if (!seriesIds.length) return null;
+                const title = roundKey === 'play-in' ? 'Play-In' : roundKey === 'quarterfinal' ? 'Cuartos de final' : roundKey === 'semifinal' ? 'Semifinales' : 'Gran final';
+                return <section key={roundKey} className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]">
+                  <div className="border-b border-white/10 px-5 py-4"><h3 className="font-bold">{title}</h3></div>
+                  <div className="grid gap-3 p-4 md:grid-cols-2">
+                    {seriesIds.map((seriesId, seriesIndex) => {
+                      const series = roundMatches.filter((match) => match.playoffSeriesId === seriesId).sort((a,b) => (a.playoffLeg ?? 0) - (b.playoffLeg ?? 0));
+                      const first = series[0];
+                      const label = roundKey === 'play-in'
+                        ? first.playoffSeedHome === 7 ? 'Partido A · Boleto directo' : first.playoffSeedHome === 9 ? 'Partido B · Primera oportunidad' : 'Partido C · Último boleto'
+                        : 'Serie ' + (seriesIndex + 1);
+                      return <article key={seriesId} className="rounded-xl border border-white/10 bg-black/10 p-4">
+                        <p className="mb-3 text-[10px] font-extrabold uppercase tracking-wider text-blue-300">{label}</p>
+                        <div className="space-y-3">{series.map((match) => <div key={match.id}>
+                          <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{series.length > 1 ? match.playoffLeg === 2 ? 'Vuelta' : 'Ida' : 'Partido'}</p>
+                          <MatchRow match={match} teamMap={teamMap}/>
+                        </div>)}</div>
+                      </article>;
+                    })}
+                  </div>
+                </section>;
+              })}
+              {!(matches ?? []).some((match) => match.phase === 'playoff') && <p className="rounded-xl border border-dashed border-white/10 bg-[#111b29] p-8 text-center text-sm text-slate-400">El Play-In y la Liguilla aparecerán aquí cuando el administrador los genere.</p>}
+            </section>}
             {tab === 'teams' && <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(teams ?? []).map((team) => <Link key={team.id} to={`/dashboard/teams/${team.id}`} className="flex items-center gap-4 rounded-2xl border border-white/[.07] bg-[#111b29] p-4 transition hover:border-blue-400/40 hover:bg-[#172333]"><TeamBadge name={team.name} shortName={team.shortName} color={team.color} logoUrl={team.logoUrl} size="lg"/><div className="min-w-0"><h3 className="truncate font-bold">{team.name}</h3><p className="mt-1 text-xs text-slate-400">{team.city}</p><p className="mt-2 text-xs font-semibold text-blue-300">Ver plantilla →</p></div></Link>)}</section>}
             {tab === 'players' && <section className="mt-6 overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]"><div className="border-b border-white/10 px-5 py-4"><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Rendimiento</p><h2 className="mt-1 text-lg font-bold">Estadísticas individuales</h2></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-white/[.03] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="px-4 py-3">Jugador</th><th className="px-4 py-3">Equipo</th><th className="px-4 py-3 text-center">PJ</th><th className="px-4 py-3 text-center">Goles</th><th className="px-4 py-3 text-center">Asist.</th><th className="px-4 py-3 text-center">MVP</th></tr></thead><tbody className="divide-y divide-white/5">{sortedPlayers.map((player) => <tr key={player.id} className="hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold">{player.name}</td><td className="px-4 py-3 text-slate-400">{teamMap.get(player.teamId)?.name ?? '—'}</td><td className="px-4 py-3 text-center tabular-nums">{player.stats.gamesPlayed}</td><td className="px-4 py-3 text-center font-bold text-blue-300 tabular-nums">{player.stats.goals}</td><td className="px-4 py-3 text-center tabular-nums">{player.stats.assists}</td><td className="px-4 py-3 text-center tabular-nums">{player.stats.mvpAwards}</td></tr>)}</tbody></table></div>{!sortedPlayers.length && <p className="p-6 text-sm text-slate-400">Todavía no hay estadísticas individuales.</p>}</section>}
 
