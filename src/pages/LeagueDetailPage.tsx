@@ -963,6 +963,7 @@ export function LeagueDetailPage() {
           isAdmin={isAdmin && league.status !== 'paused'}
           onEditScore={(match) => setEditingMatch(match)}
           onGeneratePlayIn={handleGeneratePlayIn}
+          seasonId={league.seasonId}
         />
       )}
 
