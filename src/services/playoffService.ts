@@ -653,7 +653,7 @@ async function syncExistingNextRound(
       : source.playoffSeedAway;
     return seed === null || seed === undefined ? null : { teamId, seed };
   }));
-  if (seededWinners.some((winner) => winner === null)) return [];
+  if (seededWinners.some((winner) => winner === null)) return;
 
   const orderedWinners = (seededWinners as Array<{ teamId: string; seed: number }>)
     .sort((a, b) => a.seed - b.seed);
