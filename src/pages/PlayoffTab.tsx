@@ -110,7 +110,20 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, on
           <header className="border-b border-white/[.08] bg-gradient-to-r from-[#382b16] via-[#1d2430] to-[#101a28] px-5 py-5 sm:px-7">
             <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-300">Clasificación · Repechaje</p>
             <h2 className="mt-1 text-2xl font-black text-white">Play-In</h2>
-            <p className="mt-1 text-sm text-slate-400">Tres series a ida y vuelta. En empate global avanza el equipo mejor ubicado en la tabla general.</p>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-400">Tres series a ida y vuelta. En empate global avanza el equipo mejor ubicado en la tabla general.</p>
+              {isAdmin && playInMatches.every((match) =>
+                match.status !== 'finished' && match.homeScore === null && match.awayScore === null
+              ) ? (
+                <button
+                  type="button"
+                  onClick={onGeneratePlayIn}
+                  className="rounded-lg border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-amber-200 transition hover:bg-amber-400/20"
+                >
+                  Actualizar cruces con la tabla
+                </button>
+              ) : null}
+            </div>
           </header>
           <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
