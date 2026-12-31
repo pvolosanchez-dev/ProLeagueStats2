@@ -393,7 +393,9 @@ export async function generatePlayIn(
       ];
       for (const item of openingSeries) {
         const firstLeg = existingPlayIn.find((match) =>
-          match.playoffLeg === 1 && match.playoffSeriesId?.startsWith(item.seriesPrefix)
+          match.playoffLeg === 1 &&
+          (match.playoffSeedHome === item.homeSeed ||
+            match.playoffSeriesId?.startsWith(item.seriesPrefix))
         );
         if (!firstLeg?.playoffSeriesId) continue;
         const seriesMatches = existingPlayIn.filter((match) =>
@@ -407,21 +409,27 @@ export async function generatePlayIn(
         const away = standings[item.awaySeed - 1];
         if (!home || !away) continue;
         const secondLeg = seriesMatches.find((match) => match.playoffLeg === 2);
-        const { error: firstError } = await supabase.from('matches').update({
+        const { data: updatedFirst, error: firstError } = await supabase.from('matches').update({
           home_team_id: home.teamId,
           away_team_id: away.teamId,
           playoff_seed_home: item.homeSeed,
           playoff_seed_away: item.awaySeed,
-        }).eq('id', firstLeg.id);
+        }).eq('id', firstLeg.id).select('id').maybeSingle();
         if (firstError) throw firstError;
+        if (!updatedFirst) {
+          throw new Error('No se pudo actualizar la ida del Play-In. Verifica los permisos de escritura de la base de datos (RLS).');
+        }
         if (secondLeg) {
-          const { error: secondError } = await supabase.from('matches').update({
+          const { data: updatedSecond, error: secondError } = await supabase.from('matches').update({
             home_team_id: away.teamId,
             away_team_id: home.teamId,
             playoff_seed_home: item.awaySeed,
             playoff_seed_away: item.homeSeed,
-          }).eq('id', secondLeg.id);
+          }).eq('id', secondLeg.id).select('id').maybeSingle();
           if (secondError) throw secondError;
+          if (!updatedSecond) {
+            throw new Error('No se pudo actualizar la vuelta del Play-In. Verifica los permisos de escritura de la base de datos (RLS).');
+          }
         }
       }
     }
