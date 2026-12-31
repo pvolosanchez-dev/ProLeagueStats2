@@ -7,6 +7,7 @@ interface PlayoffTabProps {
   isAdmin: boolean;
   onEditScore: (match: Match) => void;
   onGeneratePlayIn: () => void;
+  seasonId: string | null;
 }
 
 const rounds = [
@@ -15,13 +16,13 @@ const rounds = [
   { key: 'final', label: 'Gran final', shortLabel: 'FINAL', count: '01 SERIE' },
 ] as const;
 
-export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, onGeneratePlayIn }: PlayoffTabProps) {
+export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, onGeneratePlayIn, seasonId }: PlayoffTabProps) {
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const top8 = standings.slice(0, 8);
   const playoffMatches = matches.filter((match) => match.phase === 'playoff');
   const playInMatches = playoffMatches.filter((match) => match.playoffRound === 'play-in');
   const officialPlayoffMatches = playoffMatches.filter((match) => match.playoffRound !== 'play-in');
-  const regularMatches = matches.filter((match) => match.phase === 'regular');
+  const regularMatches = matches.filter((match) => match.phase === 'regular' && match.seasonId === seasonId);
   const regularComplete = regularMatches.length > 0 && regularMatches.every((match) =>
     match.status === 'finished' && match.homeScore !== null && match.awayScore !== null
   );
@@ -153,7 +154,7 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, on
             </div>
             <div className={`rounded-xl border px-3.5 py-2.5 text-right ${regularComplete || officialPlayoffMatches.length ? 'border-emerald-400/20 bg-emerald-400/[.07]' : 'border-blue-300/20 bg-blue-300/[.07]'}`}>
               <p className="text-[9px] font-bold uppercase tracking-[.16em] text-slate-500">Estado del torneo</p>
-              <p className={`mt-1 text-xs font-extrabold ${regularComplete || playoffMatches.length ? 'text-emerald-300' : 'text-blue-200'}`}>
+              <p className={`mt-1 text-xs font-extrabold ${regularComplete || officialPlayoffMatches.length ? 'text-emerald-300' : 'text-blue-200'}`}>
                 {regularComplete || officialPlayoffMatches.length ? 'Fase final habilitada' : 'Clasificación provisional'}
               </p>
             </div>
