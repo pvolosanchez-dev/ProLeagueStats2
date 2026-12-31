@@ -151,7 +151,9 @@ function createPlayoffMatch({
     id: createId('playoff'),
     leagueId,
     seasonId,
-    round: 0,
+    // The database requires round >= 1 even for knockout fixtures.
+    // Keep playoff fixtures outside regular matchday numbering without using zero.
+    round: 1,
     date: new Date(Date.now() + offsetHours * 60 * 60 * 1000).toISOString(),
     venue: '',
     homeTeamId,
