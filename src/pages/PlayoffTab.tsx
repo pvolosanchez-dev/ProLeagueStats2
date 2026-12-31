@@ -8,6 +8,7 @@ interface PlayoffTabProps {
   onEditScore: (match: Match) => void;
   onGeneratePlayIn: () => void;
   seasonId: string | null;
+  regularPhaseClosed?: boolean;
 }
 
 const rounds = [
@@ -16,15 +17,15 @@ const rounds = [
   { key: 'final', label: 'Gran final', shortLabel: 'FINAL', count: '01 SERIE' },
 ] as const;
 
-export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, onGeneratePlayIn, seasonId }: PlayoffTabProps) {
+export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, onGeneratePlayIn, seasonId, regularPhaseClosed = false }: PlayoffTabProps) {
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const playoffMatches = matches.filter((match) => match.phase === 'playoff' && match.seasonId === seasonId);
   const playInMatches = playoffMatches.filter((match) => match.playoffRound === 'play-in');
   const officialPlayoffMatches = playoffMatches.filter((match) => match.playoffRound !== 'play-in');
   const regularMatches = matches.filter((match) => match.phase === 'regular' && match.seasonId === seasonId);
-  const regularComplete = regularMatches.length > 0 && regularMatches.every((match) =>
+  const regularComplete = regularPhaseClosed || (regularMatches.length > 0 && regularMatches.every((match) =>
     match.status === 'finished' && match.homeScore !== null && match.awayScore !== null
-  );
+  ));
 
   const seedFor = (teamId: string) => {
     const index = standings.findIndex((standing) => standing.teamId === teamId);
