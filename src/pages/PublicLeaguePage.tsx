@@ -20,7 +20,8 @@ export function PublicLeaguePage() {
   const { data: puskas, loading: puskasLoading, error: puskasError } = useAsync(() => leagueId ? awardServiceV2.getPublicPuskasNominationsByLeague(leagueId) : Promise.resolve([]), [leagueId]);
   const loading = leagueLoading || teamsLoading || matchesLoading || playersLoading || awardsLoading || puskasLoading;
   const error = leagueError || teamsError || matchesError || playersError || awardsError || puskasError;
-  const standings = useMemo(() => calculateStandings((teams ?? []).map((team) => team.id), matches ?? []), [teams, matches]);
+  const regularSeasonMatches = (matches ?? []).filter((match) => match.phase === 'regular' && match.seasonId === league?.seasonId);
+  const standings = useMemo(() => calculateStandings((teams ?? []).map((team) => team.id), regularSeasonMatches), [teams, regularSeasonMatches]);
   const finished = (matches ?? []).filter((match) => match.status === 'finished');
   const scheduled = (matches ?? []).filter((match) => match.status !== 'finished');
   const tabs: { id: PublicTab; label: string; icon: typeof Trophy }[] = [
@@ -63,7 +64,7 @@ export function PublicLeaguePage() {
               <section className="rounded-2xl border border-white/[.07] bg-[#111b29] p-5 lg:col-span-2"><h2 className="mb-4 text-lg font-bold">Próximos partidos</h2><div className="grid gap-3 md:grid-cols-2">{scheduled.slice(0,6).map((match) => <MatchRow key={match.id} match={match} teamMap={teamMap}/>)}</div>{!scheduled.length && <p className="text-sm text-slate-400">No hay partidos pendientes.</p>}</section>
             </div>}
             {tab === 'standings' && <section className="mt-6 overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]"><div className="border-b border-white/10 px-5 py-4"><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Temporada</p><h2 className="mt-1 text-lg font-bold">Tabla de posiciones completa</h2></div>{standings.length ? <StandingsTable standings={standings} teams={teams ?? []}/> : <p className="p-8 text-center text-sm text-slate-400">Todavía no hay resultados para calcular la clasificación.</p>}</section>}
-            {tab === 'matches' && <section className="mt-6 space-y-5">{Array.from(new Set((matches ?? []).map((match) => match.round))).sort((a,b)=>a-b).map((round) => <div key={round} className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]"><div className="border-b border-white/10 px-5 py-3"><h2 className="font-bold">Jornada {round}</h2></div><div className="grid gap-3 p-4 md:grid-cols-2">{(matches ?? []).filter((match)=>match.round===round).map((match)=><MatchRow key={match.id} match={match} teamMap={teamMap}/>)}</div></div>)}{!matches?.length && <p className="rounded-xl border border-white/10 bg-[#131c27] p-8 text-center text-sm text-slate-400">No hay jornadas registradas.</p>}</section>}
+            {tab === 'matches' && <section className="mt-6 space-y-5">{Array.from(new Set(regularSeasonMatches.map((match) => match.round))).sort((a,b)=>a-b).map((round) => <div key={round} className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b29]"><div className="border-b border-white/10 px-5 py-3"><h2 className="font-bold">Jornada {round}</h2></div><div className="grid gap-3 p-4 md:grid-cols-2">{regularSeasonMatches.filter((match)=>match.round===round).map((match)=><MatchRow key={match.id} match={match} teamMap={teamMap}/>)}</div></div>)}{!matches?.length && <p className="rounded-xl border border-white/10 bg-[#131c27] p-8 text-center text-sm text-slate-400">No hay jornadas registradas.</p>}</section>}
 
             {tab === 'playoff' && <section className="mt-6 space-y-5">
               <div className="rounded-2xl border border-amber-300/15 bg-[#111b29] p-5">
