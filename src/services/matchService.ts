@@ -45,6 +45,19 @@ async function createMatch(input: CreateMatchInput, actorId: string): Promise<Ma
 async function assertNoPlayedDownstreamRound(match: Match): Promise<void> {
   if (match.phase !== 'playoff' || match.status !== 'finished' || !match.playoffRound) return;
 
+  const matches = await getMatchesByLeague(match.leagueId);
+  if (match.playoffRound === 'play-in') {
+    const quarterfinalsExist = matches.some((candidate) =>
+      candidate.seasonId === match.seasonId &&
+      candidate.phase === 'playoff' &&
+      candidate.playoffRound === 'quarterfinal',
+    );
+    if (quarterfinalsExist) {
+      throw new Error('No se puede corregir el Play-In porque los cuartos de final ya fueron generados.');
+    }
+    return;
+  }
+
   const nextRound = match.playoffRound === 'quarterfinal'
     ? 'semifinal'
     : match.playoffRound === 'semifinal'
@@ -52,7 +65,6 @@ async function assertNoPlayedDownstreamRound(match: Match): Promise<void> {
       : null;
   if (!nextRound) return;
 
-  const matches = await getMatchesByLeague(match.leagueId);
   const downstreamHasResults = matches.some((candidate) =>
     candidate.seasonId === match.seasonId &&
     candidate.phase === 'playoff' &&
