@@ -6,6 +6,7 @@ interface PlayoffTabProps {
   matches: Match[];
   isAdmin: boolean;
   onEditScore: (match: Match) => void;
+  onGeneratePlayIn: () => void;
 }
 
 const rounds = [
@@ -14,10 +15,12 @@ const rounds = [
   { key: 'final', label: 'Gran final', shortLabel: 'FINAL', count: '01 SERIE' },
 ] as const;
 
-export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore }: PlayoffTabProps) {
+export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore, onGeneratePlayIn }: PlayoffTabProps) {
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const top8 = standings.slice(0, 8);
   const playoffMatches = matches.filter((match) => match.phase === 'playoff');
+  const playInMatches = playoffMatches.filter((match) => match.playoffRound === 'play-in');
+  const officialPlayoffMatches = playoffMatches.filter((match) => match.playoffRound !== 'play-in');
   const regularMatches = matches.filter((match) => match.phase === 'regular');
   const regularComplete = regularMatches.length > 0 && regularMatches.every((match) =>
     match.status === 'finished' && match.homeScore !== null && match.awayScore !== null
@@ -103,6 +106,39 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore }: 
 
   return (
     <div className="space-y-5">
+      {playInMatches.length > 0 ? (
+        <section className="overflow-hidden rounded-3xl border border-amber-400/20 bg-[#101a28] shadow-[0_18px_48px_rgba(0,0,0,.2)]">
+          <header className="border-b border-white/[.08] bg-gradient-to-r from-[#382b16] via-[#1d2430] to-[#101a28] px-5 py-5 sm:px-7">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-300">Clasificación · Repechaje</p>
+            <h2 className="mt-1 text-2xl font-black text-white">Play-In</h2>
+            <p className="mt-1 text-sm text-slate-400">Tres series a ida y vuelta. En empate global avanza el equipo mejor ubicado en la tabla general.</p>
+          </header>
+          <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { seed: 7, label: 'Partido A · Boleto directo' },
+              { seed: 9, label: 'Partido B · Primera oportunidad' },
+              { seed: -1, label: 'Partido C · Último boleto' },
+            ].map((item) => {
+              const seriesMatch = item.seed === -1
+                ? playInMatches.find((match) => match.playoffSeriesId?.startsWith('play-in-3-') && match.playoffLeg === 1)
+                : playInMatches.find((match) => match.playoffSeedHome === item.seed && match.playoffLeg === 1);
+              const seriesId = seriesMatch?.playoffSeriesId;
+              const seriesMatches = seriesId ? playInMatches.filter((match) => match.playoffSeriesId === seriesId) : [];
+              return (
+                <div key={item.label} className="rounded-2xl border border-white/[.09] bg-[#0b1420] p-4">
+                  <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[.14em] text-amber-300">{item.label}</p>
+                  {seriesMatch ? renderSeries(seriesId!, seriesMatches) : (
+                    <p className="rounded-xl border border-dashed border-white/10 p-4 text-xs leading-relaxed text-slate-500">
+                      {item.seed === -1 ? 'Se habilita cuando terminen A y B.' : 'Esperando resultados de la serie anterior.'}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <section className="overflow-hidden rounded-3xl border border-blue-400/15 bg-[#101a28] shadow-[0_20px_60px_rgba(0,0,0,.22)]">
         <header className="relative overflow-hidden border-b border-white/[.08] bg-gradient-to-r from-[#102b50] via-[#13243a] to-[#101a28] px-5 py-6 sm:px-7">
           <div className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full bg-blue-500/10 blur-3xl" />
@@ -115,16 +151,16 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore }: 
               <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Liguilla</h2>
               <p className="mt-1.5 max-w-xl text-sm text-slate-400">El camino al título. Ocho equipos, tres rondas y un solo campeón.</p>
             </div>
-            <div className={`rounded-xl border px-3.5 py-2.5 text-right ${regularComplete || playoffMatches.length ? 'border-emerald-400/20 bg-emerald-400/[.07]' : 'border-blue-300/20 bg-blue-300/[.07]'}`}>
+            <div className={`rounded-xl border px-3.5 py-2.5 text-right ${regularComplete || officialPlayoffMatches.length ? 'border-emerald-400/20 bg-emerald-400/[.07]' : 'border-blue-300/20 bg-blue-300/[.07]'}`}>
               <p className="text-[9px] font-bold uppercase tracking-[.16em] text-slate-500">Estado del torneo</p>
               <p className={`mt-1 text-xs font-extrabold ${regularComplete || playoffMatches.length ? 'text-emerald-300' : 'text-blue-200'}`}>
-                {regularComplete || playoffMatches.length ? 'Fase final habilitada' : 'Clasificación provisional'}
+                {regularComplete || officialPlayoffMatches.length ? 'Fase final habilitada' : 'Clasificación provisional'}
               </p>
             </div>
           </div>
         </header>
 
-        {playoffMatches.length === 0 ? (
+        {officialPlayoffMatches.length === 0 ? (
           <div className="p-5 sm:p-7">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
               <div>
@@ -132,6 +168,12 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore }: 
                 <h3 className="mt-1 text-lg font-extrabold text-white">Camino a cuartos</h3>
               </div>
               <span className="rounded-lg border border-white/10 bg-white/[.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 8 actual</span>
+            {isAdmin && regularComplete && standings.length >= 10 && playInMatches.length === 0 && officialPlayoffMatches.length === 0 ? (
+              <button type="button" onClick={onGeneratePlayIn} className="rounded-xl border border-amber-300/30 bg-amber-400/10 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-amber-200 transition hover:bg-amber-400/20">
+                Generar Play-In
+              </button>
+            ) : null}
+
             </div>
             {top8.length < 8 ? (
               <p className="rounded-xl border border-dashed border-white/10 bg-white/[.02] p-5 text-sm text-slate-400">Se necesitan al menos ocho equipos para mostrar los cruces.</p>
@@ -168,7 +210,7 @@ export function PlayoffTab({ teams, standings, matches, isAdmin, onEditScore }: 
             <div className="overflow-x-auto pb-3">
               <div className="grid min-w-[930px] grid-cols-[1.15fr_1fr_1fr] gap-5">
                 {rounds.map((round) => {
-                  const roundMatches = playoffMatches.filter((match) => match.playoffRound === round.key);
+                  const roundMatches = officialPlayoffMatches.filter((match) => match.playoffRound === round.key);
                   const series = [...new Set(roundMatches.map((match) => match.playoffSeriesId).filter(Boolean))] as string[];
                   const placement = round.key === 'quarterfinal'
                     ? 'justify-around'
