@@ -47,13 +47,20 @@ async function assertNoPlayedDownstreamRound(match: Match): Promise<void> {
 
   const matches = await getMatchesByLeague(match.leagueId);
   if (match.playoffRound === 'play-in') {
+    const downstreamPlayInExists = matches.some((candidate) =>
+      candidate.seasonId === match.seasonId &&
+      candidate.phase === 'playoff' &&
+      candidate.playoffRound === 'play-in' &&
+      candidate.playoffSeriesId?.startsWith('play-in-3-') &&
+      candidate.playoffSeriesId !== match.playoffSeriesId,
+    );
     const quarterfinalsExist = matches.some((candidate) =>
       candidate.seasonId === match.seasonId &&
       candidate.phase === 'playoff' &&
       candidate.playoffRound === 'quarterfinal',
     );
-    if (quarterfinalsExist) {
-      throw new Error('No se puede corregir el Play-In porque los cuartos de final ya fueron generados.');
+    if (downstreamPlayInExists || quarterfinalsExist) {
+      throw new Error('No se puede corregir esta serie porque la siguiente fase del Play-In o los cuartos ya fueron generados.');
     }
     return;
   }
