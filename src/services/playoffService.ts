@@ -381,7 +381,55 @@ export async function generatePlayIn(
     match.leagueId === leagueId && match.seasonId === seasonId &&
     match.phase === 'playoff' && match.playoffRound === 'play-in'
   );
-  if (existingPlayIn.length) return existingPlayIn;
+  if (existingPlayIn.length) {
+    // Refresh the two opening Play-In series from the latest regular-season table
+    // while they are still completely unplayed. This prevents stale pairings
+    // after regular-season results or standings have been corrected.
+    const standings = await getLeagueStandings(leagueId, seasonId, matches);
+    if (standings.length >= 10) {
+      const openingSeries = [
+        { seriesPrefix: 'play-in-1-', homeSeed: 7, awaySeed: 8 },
+        { seriesPrefix: 'play-in-2-', homeSeed: 9, awaySeed: 10 },
+      ];
+      for (const item of openingSeries) {
+        const firstLeg = existingPlayIn.find((match) =>
+          match.playoffLeg === 1 && match.playoffSeriesId?.startsWith(item.seriesPrefix)
+        );
+        if (!firstLeg?.playoffSeriesId) continue;
+        const seriesMatches = existingPlayIn.filter((match) =>
+          match.playoffSeriesId === firstLeg.playoffSeriesId
+        );
+        // Never rewrite a series once either leg has a result or is marked finished.
+        if (seriesMatches.some((match) =>
+          match.status === 'finished' || match.homeScore !== null || match.awayScore !== null
+        )) continue;
+        const home = standings[item.homeSeed - 1];
+        const away = standings[item.awaySeed - 1];
+        if (!home || !away) continue;
+        const secondLeg = seriesMatches.find((match) => match.playoffLeg === 2);
+        const { error: firstError } = await supabase.from('matches').update({
+          home_team_id: home.teamId,
+          away_team_id: away.teamId,
+          playoff_seed_home: item.homeSeed,
+          playoff_seed_away: item.awaySeed,
+        }).eq('id', firstLeg.id);
+        if (firstError) throw firstError;
+        if (secondLeg) {
+          const { error: secondError } = await supabase.from('matches').update({
+            home_team_id: away.teamId,
+            away_team_id: home.teamId,
+            playoff_seed_home: item.awaySeed,
+            playoff_seed_away: item.homeSeed,
+          }).eq('id', secondLeg.id);
+          if (secondError) throw secondError;
+        }
+      }
+    }
+    return readMatches().then((allMatches) => allMatches.filter((match) =>
+      match.leagueId === leagueId && match.seasonId === seasonId &&
+      match.phase === 'playoff' && match.playoffRound === 'play-in'
+    ));
+  }
   if (matches.some((match) => match.leagueId === leagueId && match.seasonId === seasonId && match.phase === 'playoff')) {
     throw new Error('La liguilla de esta temporada ya fue generada.');
   }
