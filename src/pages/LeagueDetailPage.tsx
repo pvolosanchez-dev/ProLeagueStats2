@@ -990,7 +990,7 @@ export function LeagueDetailPage() {
           onEditScore={(match) => setEditingMatch(match)}
           onGeneratePlayIn={handleGeneratePlayIn}
           seasonId={league.seasonId}
-          regularPhaseClosed={activeSeason?.phase !== 'regular'}
+          regularPhaseClosed={!!activeSeason && activeSeason.phase !== 'regular'}
         />
       )}
 
