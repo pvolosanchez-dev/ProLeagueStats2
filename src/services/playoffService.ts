@@ -409,28 +409,24 @@ export async function generatePlayIn(
         const away = standings[item.awaySeed - 1];
         if (!home || !away) continue;
         const secondLeg = seriesMatches.find((match) => match.playoffLeg === 2);
-        const { data: updatedFirst, error: firstError } = await supabase.from('matches').update({
-          home_team_id: home.teamId,
-          away_team_id: away.teamId,
-          playoff_seed_home: item.homeSeed,
-          playoff_seed_away: item.awaySeed,
-        }).eq('id', firstLeg.id).select('id').maybeSingle();
-        if (firstError) throw firstError;
-        if (!updatedFirst) {
-          throw new Error('No se pudo actualizar la ida del Play-In. Verifica los permisos de escritura de la base de datos (RLS).');
+        if (!secondLeg) {
+          throw new Error('La serie del Play-In no tiene partido de vuelta. No se modificó el cruce.');
         }
-        if (secondLeg) {
-          const { data: updatedSecond, error: secondError } = await supabase.from('matches').update({
-            home_team_id: away.teamId,
-            away_team_id: home.teamId,
-            playoff_seed_home: item.awaySeed,
-            playoff_seed_away: item.homeSeed,
-          }).eq('id', secondLeg.id).select('id').maybeSingle();
-          if (secondError) throw secondError;
-          if (!updatedSecond) {
-            throw new Error('No se pudo actualizar la vuelta del Play-In. Verifica los permisos de escritura de la base de datos (RLS).');
-          }
-        }
+
+        // Update both legs in one database transaction. The RPC validates the
+        // authenticated league admin and refuses to alter a played series.
+        const { error: refreshError } = await supabase.rpc('refresh_play_in_series', {
+          p_league_id: leagueId,
+          p_season_id: seasonId,
+          p_series_id: firstLeg.playoffSeriesId,
+          p_first_leg_id: firstLeg.id,
+          p_second_leg_id: secondLeg.id,
+          p_home_team_id: home.teamId,
+          p_away_team_id: away.teamId,
+          p_home_seed: item.homeSeed,
+          p_away_seed: item.awaySeed,
+        });
+        if (refreshError) throw refreshError;
       }
     }
     return readMatches().then((allMatches) => allMatches.filter((match) =>
