@@ -27,6 +27,8 @@ function mapMatch(row: any): Match {
     status: row.status,
     mvpPlayerId: row.mvp_player_id,
     wentToOvertime: row.went_to_overtime,
+    // Preserve administrative forfeits so this service ranks teams exactly like the league table.
+    isForfeit: row.is_forfeit ?? false,
     phase: row.phase,
     playoffRound: row.playoff_round,
     playoffSeriesId: row.playoff_series_id,
